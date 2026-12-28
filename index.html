@@ -270,9 +270,30 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 .row.fast .tm{color:#ffc929}
 .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .btns button{width:150px;height:54px;padding:0;font-size:18px;letter-spacing:.08em}
+
+/* ============ 3D表示(body.g3d)。3Dが使えない環境では、このクラスが外れて元の2D表示になる ============ */
+#view3d{position:fixed;inset:0;display:block;touch-action:none}
+body:not(.g3d) #view3d{display:none}
+.snd{font-size:20px}
+.snd.off{color:rgba(255,255,255,.45)}
+.snd.off::after{content:'';position:absolute;left:50%;top:50%;width:26px;height:2px;margin:-1px 0 0 -13px;background:#ff8fa8;transform:rotate(-45deg);border-radius:2px}
+.g3d .stage-bg,.g3d .spot,.g3d .floor-light,.g3d .audience{display:none}
+.g3d .member{visibility:hidden}
+.g3d .pl-tube,.g3d .pl-collar,.g3d .pl-handle{background:none!important;box-shadow:none!important;border-color:transparent;animation:none!important}
+.g3d .pl-tube::after,.g3d .pl-hint,.g3d .pl-label{display:none!important}
+.g3d .pl-panel{border-color:transparent}
+.g3d .pl-btn{background:none!important;box-shadow:none!important;color:transparent}
+/* 色名の表示画面と、握る手の分だけ持ち手を長くする */
+.g3d .pl-game{--hv:clamp(190px,calc(100vh / var(--ui) - 300px),362px);bottom:0}
+.g3d .pl-game .pl-handle{height:var(--hv)}
+.g3d .pl-game .pl-panel{top:50px}
+.g3d .pl-game .pl-tube{height:clamp(200px,calc(100vh / var(--ui) - 100px - var(--hv)),540px)}
+.g3d .overlay.end{align-items:flex-end;padding-bottom:12vh} /* 並んだメンバーに文字を重ねない */
+.g3d .card{background:rgba(12,9,26,.62)}
+.g3d .hud .who,.g3d .hud .timer,.g3d .hud .count{text-shadow:0 0 8px #000,0 1px 3px #000}
 </style>
 </head>
-<body>
+<body class="g3d">
 
 <!-- ================= ホーム ================= -->
 <section id="home" class="screen active">
@@ -312,6 +333,7 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
       <div class="practice-cap">ここで練習できます</div>
     </div>
   </div>
+  <button class="icon-btn quit-game snd" aria-label="音楽のオン・オフ">♪</button>
   <div class="kanpe" id="kanpeHome" aria-hidden="true">
     <div class="kanpe-card">
       <h4>カンペ:ペンライトの色順</h4>
@@ -351,6 +373,7 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
       <h2>一時停止</h2>
       <button class="big-btn" id="resumeBtn">再開する</button>
       <button class="sub-btn" id="retryBtn">もう一度</button>
+      <button class="sub-btn" id="sndMenu">音楽:オン</button>
       <button class="sub-btn quit" id="exitBtn">ゲームをやめる</button>
       <div class="card menu-help">
         <h3>操作方法</h3>
@@ -369,6 +392,7 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 
 <!-- ================= 結果 ================= -->
 <section id="result" class="screen">
+  <button class="icon-btn quit-game snd" aria-label="音楽のオン・オフ">♪</button>
   <div class="stage-bg"><div class="truss"></div><div class="lamps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="floor"></div></div>
   <div class="wrap">
     <div class="col">
@@ -444,6 +468,51 @@ const sfx = {
   end(){ [784,988,1175,1568].forEach((f,i)=>tone(f,.25,'triangle',.07,i*.1)); }
 };
 
+/* ================= 音楽 =================
+   bpm=曲の速さ、at=1拍目が鳴る時刻(秒)。客席や振り付けは、この2つを使って曲の拍にぴったり合わせる。
+   曲を差しかえる時は music フォルダのファイルと、この表を直す */
+const SONGS = {
+  home:  { src:'music/home.mp3',   bpm:134, at:.085 },
+  game:  { src:'music/game.mp3',   bpm:136, at:.09 },
+  finale:{ src:'music/finale.mp3', bpm:134, at:.085 }
+};
+const BGM_VOL = .4;
+const bgm = {
+  now:null, want:'home', tempo:SONGS.home.bpm, muted:store.get('penlight_mute')==='1', held:false, open:false,
+  init(){
+    for(const k in SONGS){ const s = SONGS[k], a = s.a = new Audio(); a.preload = 'auto'; a.loop = true; a.src = s.src; a.onerror = ()=>{ s.bad = true; }; }
+    /* ブラウザは、最初に画面をさわるまで音を出せない。さわった時に3曲とも鳴らせる状態にしておく */
+    const first = ()=>{ if(this.open) return; this.open = true; for(const k in SONGS){ const a = SONGS[k].a; if(k===this.want) continue; a.muted = true; const p = a.play(); if(p) p.then(()=>{ if(this.now!==k){ a.pause(); a.currentTime = 0; } a.muted = this.muted; }).catch(()=>{ a.muted = this.muted; }); } this.play(this.want); };
+    ['pointerup','keydown','click'].forEach(t=>window.addEventListener(t, first, { capture:true }));
+    document.addEventListener('visibilitychange', ()=>{ const s = SONGS[this.now]; if(!s) return; if(document.hidden) s.a.pause(); else if(!this.held) s.a.play().catch(()=>{}); });
+    this.sync();
+  },
+  play(k){
+    this.want = k; this.held = false; if(!this.open) return; const s = SONGS[k], old = SONGS[this.now];
+    if(old && old!==s) this.fade(old.a, 0, 350, ()=>old.a.pause());
+    if(this.now===k && k==='home' && !s.a.paused) return; // ホームの曲は途中から流れ続ける
+    this.now = k; clearInterval(s.a.fd); s.a.muted = this.muted; this.tempo = s.bpm;
+    /* 会場の動きと拍が合っていれば頭から、ずれていれば、いま動いている拍(4拍ひとまわり)に合う所から鳴らす。動きのほうは急に速めたり遅らせたりしない */
+    this.cueAt = null; const p = live3d ? live3d.beat : 0, e = ((p + s.at * s.bpm / 60) % 4 + 6) % 4 - 2;
+    if(Math.abs(e) < .35){ s.a.volume = BGM_VOL; s.a.currentTime = 0; } else { s.a.volume = 0; s.a.currentTime = s.at + (p + .1) * 60 / s.bpm; this.fade(s.a, BGM_VOL, 120, ()=>{}); }
+    s.a.play().catch(()=>{});
+  },
+  /* msミリ秒後にこの曲が頭から始まる、という予約。画面が切り替わる今のうちに、動きの拍を合わせておく */
+  cue(k, ms){ this.cueAt = performance.now() + ms + 40; this.cueSong = SONGS[k]; this.tempo = SONGS[k].bpm; this.align(); },
+  align(){ if(this.cueAt && live3d && Math.abs(((this.beat - live3d.beat) % 4 + 6) % 4 - 2) > .2) live3d.beat = this.beat; },
+  stop(ms=350){ const s = SONGS[this.now]; this.cueAt = null; this.want = this.now = null; if(s) this.fade(s.a, 0, ms, ()=>s.a.pause()); },
+  hold(on){ if(this.cueAt){ if(on) this.cueHold = performance.now(); else this.cueAt += performance.now() - this.cueHold; } this.held = on; const s = SONGS[this.now]; if(!s) return; if(on) s.a.pause(); else s.a.play().catch(()=>{}); },
+  fade(a, to, ms, end){ clearInterval(a.fd); const v0 = a.volume, t0 = performance.now(); a.fd = setInterval(()=>{ const t = Math.min(1, (performance.now()-t0)/ms); a.volume = v0 + (to-v0)*t; if(t>=1){ clearInterval(a.fd); end(); } }, 30); },
+  toggle(){ this.muted = !this.muted; store.set('penlight_mute', this.muted?'1':'0'); for(const k in SONGS) SONGS[k].a.muted = this.muted; this.sync(); },
+  sync(){ document.querySelectorAll('.snd').forEach(b=>{ b.classList.toggle('off', this.muted); b.setAttribute('aria-pressed', !this.muted); }); $('sndMenu').textContent = '音楽:' + (this.muted?'オフ':'オン'); },
+  /* いま曲の何拍目か。鳴っていない時は null */
+  get beat(){ if(this.cueAt) return this.held ? null : ((performance.now() - this.cueAt) / 1000 - this.cueSong.at) * this.cueSong.bpm / 60; const s = SONGS[this.now]; return s && !s.bad && !s.a.paused && s.a.currentTime>0 ? (s.a.currentTime - s.at) * s.bpm / 60 : null; },
+  get bpm(){ return this.tempo; } // 曲の切れ目も、直前の速さのまま動き続ける
+};
+bgm.init();
+document.querySelectorAll('.snd').forEach(b=>b.addEventListener('click', ()=>bgm.toggle()));
+$('sndMenu').addEventListener('click', ()=>bgm.toggle());
+
 /* ================= ペンライト ================= */
 const PL_HTML = `
   <div class="pl-tube"></div>
@@ -486,6 +555,7 @@ class Penlight {
   down(k){
     if(!this.enabled || this.held[k]) return;
     this.held[k] = true; this.btns[k].classList.add('pressed');
+    this.last = { k, t:performance.now() }; // 3Dの親指を動かすため
     initAudio(); sfx.click(); this.onPress(k);
     if(k==='B'){ if(this.on){ this.idx=(this.idx+1)%N; this.render(); } }
     else if(k==='C'){ if(this.on){ this.idx=(this.idx+N-1)%N; this.render(); } }
@@ -626,6 +696,7 @@ $('modeSeg').addEventListener('click', e=>{
 refreshBest();
 
 /* ================= ゲーム ================= */
+let live3d = null; // 3Dの会場(live.js)。読み込めた時だけ入る
 let kanpeOn = false;
 const G = { id:0, kanpe:0, running:false, phase:'idle', no:0, members:[], used:new Set(), target:-1,
   appearAt:0, done:0, presses:0, optimal:0, times:[], matchSince:null, matchTimer:null, raf:0 };
@@ -646,8 +717,10 @@ const FANS = 14;
 $('audience').innerHTML = Array.from({length:FANS},(_,i)=>
   `<div class="fan"><div class="stick" style="--d:${(.7+Math.random()*.6).toFixed(2)}s;animation-delay:-${(Math.random()).toFixed(2)}s"></div><div class="head"></div></div>`).join('');
 const sticks = [...document.querySelectorAll('#audience .stick')];
-function audienceRandom(){ sticks.forEach(s=>s.style.setProperty('--c', COLORS[rand(N)].h)); }
-function audienceTo(hex){ sticks.forEach(s=>setTimeout(()=>s.style.setProperty('--c',hex), rand(450))); }
+function audienceRandom(){ sticks.forEach(s=>{ clearTimeout(s.tm); s.ci = rand(N); s.style.setProperty('--c', COLORS[s.ci].h); }); }
+// 客席も同じペンライト。となりの色へ1つずつ押して、目当ての色まで進める
+function audienceTo(hex){ const to = COLORS.findIndex(c=>c.h===hex); sticks.forEach(s=>{ clearTimeout(s.tm); if(s.ci===undefined) s.ci = rand(N); const dir = (to - s.ci + N) % N <= N/2 ? 1 : -1, sp = 110 + rand(90);
+  const push = ()=>{ if(s.ci===to) return; s.ci = (s.ci + dir + N) % N; s.style.setProperty('--c', COLORS[s.ci].h); s.tm = setTimeout(push, sp); }; s.tm = setTimeout(push, 200 + Math.min(1500, -Math.log(1-Math.random())*400)); }); }
 
 // 一時停止に対応したタイマー
 const timers = new Set();
@@ -661,10 +734,14 @@ function clearTimers(){ timers.forEach(t=>clearTimeout(t.id)); timers.clear(); }
 function pauseTimers(){ const now=performance.now(); timers.forEach(t=>{ clearTimeout(t.id); t.rem=Math.max(0,t.due-now); }); }
 function resumeTimers(){ const now=performance.now(); timers.forEach(t=>{ t.due=now+t.rem; t.id=setTimeout(()=>fire(t), t.rem); }); }
 
+let startWait = false; // 3Dの準備ができる前にSTARTが押された
 function startGame(){
   initAudio();
-  G.id++; cancelAnimationFrame(G.raf); clearTimers(); closeMenu();
-  kanpe(false);
+  /* 会場がそろう前に始めると、札の色と舞台の衣装がずれるので、準備ができるまで待つ */
+  if(!live3d && document.body.classList.contains('g3d')){ startWait = true; $('startBtn').textContent = '準備中…'; return; }
+  startWait = false; $('startBtn').textContent = 'START';
+  G.id++; cancelAnimationFrame(G.raf); clearTimers(); closeMenu(); bgm.stop();
+  kanpe(false); $('overlay').classList.remove('end');
   Object.assign(G, { kanpe:0, paused:false, running:false, phase:'idle', no:0, used:new Set(), target:-1, done:0, presses:0, optimal:0, times:[], matchSince:null });
   G.members = shuffle(NAMES).slice(0, MEMBERS_PER_GAME).map(name=>({ name, hair:HAIRS[rand(HAIRS.length)], style:STYLES[rand(STYLES.length)] }));
   $('game').classList.toggle('easy', mode==='easy');
@@ -675,11 +752,14 @@ function startGame(){
   $('hudNo').textContent = '0'; $('hudWho').textContent = 'まもなく開演'; $('hudCname').textContent = ''; $('hudTime').textContent = '0.00';
   $('nice').textContent = ''; $('ctag').className = 'ctag';
   audienceRandom();
+  if(live3d){ live3d.prepare(G.members); live3d.names(G.members.map(m=>m.name)); }
   show('game');
   const seq = ['3','2','1','START!'];
+  bgm.cue('game', 300 + 3*650);
   seq.forEach((t,i)=>later(()=>{
     $('overlay').innerHTML = `<span class="pop ${i===3?'small':''}">${t}</span>`;
-    i===3 ? sfx.go() : sfx.count();
+    if(i===0) bgm.align(); // 切り替わりで引っかかった時は、数え始めにもう一度だけ合わせる
+    if(i===3){ sfx.go(); bgm.play('game'); } else sfx.count();
   }, 300 + i*650));
   later(()=>{ $('overlay').innerHTML=''; G.running = true; nextMember(); tick(); }, 300 + 4*650 - 250);
 }
@@ -712,6 +792,7 @@ function nextMember(){
   $('ctag').innerHTML = `<span>${m.color.n}</span>`;
   $('ctag').className = 'ctag show';
   $('nice').textContent = '';
+  if(live3d) live3d.enter(G.no-1, m.color.h);
   G.appearAt = performance.now(); G.matchSince = null;
   G.phase = 'waiting';
   checkMatch();
@@ -739,7 +820,8 @@ function cleared(){
   $('nice').style.setProperty('--c', m.color.h);
   $('nice').textContent = t < 1500 ? 'はやい!' : t < 3000 ? 'ナイス!' : 'OK!';
   sparks(m.color.h);
-  later(()=>{ el.className = 'member exit'; $('ctag').className = 'ctag'; $('spot').classList.remove('on'); $('floorLight').classList.remove('on'); $('nice').textContent=''; }, 650);
+  if(live3d) live3d.clear(m.color.h);
+  later(()=>{ el.className = 'member exit'; $('ctag').className = 'ctag'; $('spot').classList.remove('on'); $('floorLight').classList.remove('on'); $('nice').textContent=''; if(live3d) live3d.exit(); }, 650);
   later(nextMember, 1150);
 }
 
@@ -768,7 +850,10 @@ function finish(){
   G.running = false; G.phase = 'done'; plGame.enabled = false; plGame.releaseAll();
   cancelAnimationFrame(G.raf); $('hudTime').textContent = fmt(G.done);
   $('hudWho').textContent = ''; $('hudCname').textContent = '';
-  sfx.end();
+  if(bgm.muted || SONGS.finale.bad) sfx.end();
+  bgm.play('finale');
+  if(live3d) live3d.finale(G.members.map(m=>m.color.h));
+  $('overlay').classList.add('end');
   $('overlay').innerHTML = `<span class="pop small">終演<br>ありがとう!</span>`;
   later(()=>{ $('overlay').innerHTML=''; showResult(); }, 1800);
 }
@@ -801,7 +886,8 @@ function goHome(){
   kanpe(false);
   G.id++; G.running = false; G.phase = 'idle'; cancelAnimationFrame(G.raf); clearTimers(); closeMenu();
   plGame.enabled = false; plGame.releaseAll(); $('overlay').innerHTML = '';
-  refreshBest(); show('home');
+  refreshBest(); show('home'); bgm.play('home');
+  if(live3d) live3d.home();
 }
 
 $('startBtn').addEventListener('click', startGame);
@@ -834,7 +920,7 @@ function kanpe(on){
 function pauseGame(){
   if(current!=='game' || G.paused) return;
   kanpe(false);
-  G.paused = true; G.pauseAt = performance.now();
+  G.paused = true; G.pauseAt = performance.now(); bgm.hold(true);
   G.wasEnabled = plGame.enabled; plGame.releaseAll(); plGame.enabled = false;
   pauseTimers(); cancelAnimationFrame(G.raf);
   $('game').classList.add('paused'); $('pauseMenu').classList.add('show');
@@ -844,7 +930,7 @@ function resumeGame(){
   if(!G.paused) return;
   const d = performance.now() - G.pauseAt;
   G.appearAt += d; if(G.matchSince !== null) G.matchSince += d; // 止めていた時間はタイムに含めない
-  G.paused = false; closeMenu();
+  G.paused = false; closeMenu(); bgm.hold(false);
   plGame.enabled = G.wasEnabled;
   resumeTimers();
   if(G.running) tick();
@@ -880,6 +966,36 @@ window.addEventListener('keyup', e=>{
 });
 // ダブルタップズーム防止(iOS)
 document.addEventListener('dblclick', e=>e.preventDefault(), {passive:false});
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script src="people.js"></script>
+<script src="live.js"></script>
+<script>
+/* 3Dが使えない・読み込めない時は、元の2D表示で遊べるようにする */
+function no3d(why){ if(live3d) return; document.body.classList.remove('g3d'); if(why) console.warn('2D表示に切り替えました:', why); if(startWait) startGame(); }
+const wait3d = setTimeout(()=>no3d('読み込みに時間がかかっています'), 12000);
+</script>
+<script type="module">
+try{
+  const THREE = await import('three'), { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+  const L = Live(THREE, { RoomEnvironment }), el = L.renderer.domElement; clearTimeout(wait3d); // ここまで来れば3Dは使える
+  document.body.prepend(el);
+  let last = performance.now(), slow = 0, tier = 0;
+  const ratio = () => Math.min(devicePixelRatio, 2) * [1, .75, .55, .42][tier];
+  L.renderer.setPixelRatio(ratio());
+  const st = { get paused(){ return current==='game' && !!G.paused; }, get screen(){ return current; }, get pl(){ return current==='game' ? plGame : plHome; }, get easy(){ return mode==='easy'; }, get beat(){ return bgm.beat; }, get bpm(){ return bgm.bpm; }, get live(){ return current==='game' && (G.phase==='cleared' || G.phase==='done'); } };
+  const loop = () => {
+    const n = performance.now(), raw = n - last; last = n;
+    const busy = L.frame(Math.min(.05, raw/1000), st);
+    /* 重い時は画質を下げて、なめらかさを優先する */
+    if(!document.hidden && !busy && raw < 400){ slow = raw > 23 ? slow+1 : Math.max(0, slow-2); if(slow > 45 && tier < 3){ tier++; slow = -30; L.renderer.setPixelRatio(ratio()); } }
+    /* 公演の途中では切り替えない */
+    if(!live3d && L.ready && current!=='game'){ L.warm(); live3d = L; clearTimeout(wait3d); document.body.classList.add('g3d'); if(current==='home') L.home(); if(startWait) startGame(); }
+  };
+  window.LIVE = L; window.LIVEST = st;
+  el.addEventListener('webglcontextlost', ()=>{ L.renderer.setAnimationLoop(null); live3d = null; no3d('描画が止まりました'); });
+  if(!window.TEST) L.renderer.setAnimationLoop(loop);
+}catch(e){ no3d(e); }
 </script>
 </body>
 </html>
