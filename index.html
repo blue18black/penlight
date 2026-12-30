@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>メンカラ・チェンジ!</title>
+<title>メンカラチェンジ!</title>
+<meta property="og:type" content="website"><meta property="og:site_name" content="メンカラチェンジ!"><meta property="og:locale" content="ja_JP"><meta property="og:url" content="https://blue18black.github.io/penlight/">
+<meta property="og:title" content="メンカラチェンジ!"><meta property="og:description" content="ステージに登場するアイドルの衣装の色に、ペンライトの色を素早く合わせる3Dゲーム。">
+<meta property="og:image" content="https://blue18black.github.io/penlight/images/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="images/app/192.png"><link rel="apple-touch-icon" href="images/app/apple.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="メンカラチェンジ">
 <meta name="description" content="ステージに登場するアイドルのメンカラに、ペンライトの色を素早く合わせるゲーム">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -301,7 +306,7 @@ body:not(.g3d) #view3d{display:none}
   <div class="wrap">
     <div class="col">
       <div class="kicker">ペンライト早替えゲーム</div>
-      <h1 class="title">メンカラ・<br>チェンジ!</h1>
+      <h1 class="title">メンカラ<br>チェンジ!</h1>
       <p class="lead">暗いステージに次々と登場するアイドル。<br>衣装の色=メンカラに、ペンライトを合わせよう!</p>
       <div class="seg" id="modeSeg">
         <button data-mode="easy" class="on">かんたん</button>
@@ -996,6 +1001,15 @@ try{
   el.addEventListener('webglcontextlost', ()=>{ L.renderer.setAnimationLoop(null); live3d = null; no3d('描画が止まりました'); });
   if(!window.TEST) L.renderer.setAnimationLoop(loop);
 }catch(e){ no3d(e); }
+</script>
+<script>
+/* 全画面とダウンロード（画面には何も出さない）。スマホで、最初に画面を押したときと、始めるボタンを押したときに全画面にする。
+   LINE などのアプリの中で開いた画面では、表示が乱れることがあるので使わない。iPhone の Safari は対応していないことがある */
+if (!/\bLine\/|FBAN|FBAV|Instagram|Twitter|; wv\)/i.test(navigator.userAgent) && document.documentElement.requestFullscreen && matchMedia('(pointer:coarse)').matches) {
+  let first = true;
+  addEventListener('click', e => { if (document.fullscreenElement || matchMedia('(display-mode:fullscreen)').matches || !first && !e.target.closest?.('#startBtn,#retryBtn,#resumeBtn')) return; first = false; document.documentElement.requestFullscreen({ navigationUI:'hide' }).catch(() => {}); }, true);
+}
+if ('serviceWorker' in navigator && isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(e => console.warn('ダウンロードの準備ができませんでした', e));
 </script>
 </body>
 </html>

@@ -335,7 +335,7 @@ const api = {
   clear(hex) { if (!now) return; now.st = 'happy'; now.s = 0; uSea.uHype.to = 1; burst(46, [hex, WHITE, hex], false); },
   exit() { if (!now) return; now.st = 'down'; now.s = 0; lightTo = .12; uSea.uHype.to = 0; },
   finale(cols) { now = null; mode3 = 'finale'; mix(cols); lightTo = 1; uSea.uHype.to = 1; ledText('ありがとう！'); lift.position.y = TOP - .03; cast.forEach((p, i) => { if (cols[i]) paint(p, cols[i]); const bk = i >= 5, q = i % 5 - 2; p.object.position.set(q * .88 + (bk ? .44 : 0) - .1, TOP, CZ + (bk ? -.75 : .75) - Math.abs(q) * .12 * (bk ? 0 : 1)); if (bk) p.object.position.x -= .12; p.object.rotation.y = 0; p.object.visible = true; p.st = 'line'; p.s = -i * .05; p.fly = 0; }); burst(CONF, cols.concat(WHITE), true); },
-  home() { mode3 = 'home'; view = null; drop(cast); cast = []; now = null; homeC = null; uSea.uHype.to = 0; lightTo = 1; ledText('メンカラ・チェンジ！'); lift.position.y = TOP - .03; if (guest) guest.object.visible = innerWidth > 1000; },
+  home() { mode3 = 'home'; view = null; drop(cast); cast = []; now = null; homeC = null; uSea.uHype.to = 0; lightTo = 1; ledText('メンカラチェンジ！'); lift.position.y = TOP - .03; if (guest) guest.object.visible = innerWidth > 1000; },
   /* 公演で初めて映る物も、読み込み中に一度描いておく。STARTの直後に止まらないように */
   warm() {
     const seen = [], all = s => s.traverse(o => { seen.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); all(scene); all(hs); mode3 = 'game'; view = null; size(); aim(0);

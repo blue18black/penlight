@@ -1,0 +1,38 @@
+{
+  "id": "/penlight/",
+  "name": "メンカラチェンジ!",
+  "short_name": "メンカラチェンジ",
+  "description": "ステージに登場するアイドルの衣装の色に、ペンライトの色を素早く合わせる3Dゲーム。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#160a27",
+  "theme_color": "#160a27",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "images/app/192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "images/app/512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "images/app/round.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
