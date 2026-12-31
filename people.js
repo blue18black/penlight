@@ -859,17 +859,14 @@ function makeSpec(r, type, n, bag, want, stow) {
 function makeMaterial(THREE, opt) {
   const tex = new THREE.CanvasTexture(drawAtlas()); tex.anisotropy = 8; tex.flipY = false;
   const m = new THREE.MeshStandardMaterial({ side:THREE.DoubleSide, roughness:.8, metalness:0 }); if (+THREE.REVISION < 129) m.skinning = true;
-  const U = m.userData.u = { uAtlas:{ value:tex }, uEyes:{ value:opt.eyes ? 1 : 0 }, uMc:{ value:new THREE.Color(1, 1, 1) }, uLook:{ value:0 } }; // uLook=0:メンカラの衣装 1:メンカラを使わない黒と金の衣装
+  const U = m.userData.u = { uAtlas:{ value:tex }, uEyes:{ value:opt.eyes ? 1 : 0 }, uMc:{ value:new THREE.Color(1, 1, 1) } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'attribute vec4 aA;attribute vec4 aB;attribute vec2 aT;varying vec4 vA;varying vec4 vB;varying vec2 vT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=aA;vB=aB;vT=aT;');
-    sh.fragmentShader = `varying vec4 vA;varying vec4 vB;varying vec2 vT;uniform sampler2D uAtlas;uniform float uEyes;uniform vec3 uMc;uniform float uLook;float gH=0.;float gR=.85;float gM=0.;float gE=0.;float gK=0.;float gS=0.;
+    sh.fragmentShader = `varying vec4 vA;varying vec4 vB;varying vec2 vT;uniform sampler2D uAtlas;uniform float uEyes;uniform vec3 uMc;float gH=0.;float gR=.85;float gM=0.;float gE=0.;float gK=0.;float gS=0.;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float bd(float x,float w,float a){x=abs(fract(x)-.5);return 1.-smoothstep(w-a,w+a,x);}
-/* 黒地に金の線のアーガイル柄。k=0:生地 1:さし色 2:フリルとブーツ */
-vec3 wear(float k,vec2 t,float fw){vec3 gold=vec3(.86,.69,.36),ivory=vec3(.95,.92,.86);vec2 q=t/vec2(.062,.085);float w=.012+fw*12.,d=abs(fract(q.x)-.5)+abs(fract(q.y)-.5);
-vec3 c=mix(vec3(.085,.08,.11),vec3(.23,.215,.27),smoothstep(.5-w,.5+w,d));c=mix(c,gold,max(bd(q.x+q.y+.5,.022,w),bd(q.x-q.y+.5,.022,w)));return k>1.5?ivory:k>.5?gold:c;}
 vec3 ppl(){float id=floor(vA.a*255.+.5);vec3 a=vA.rgb,b=vB.rgb,c=a;vec2 t=vT;float fw=max(length(fwidth(t)),1e-5),near=clamp(1.-fw/.0016,0.,1.);
 if(id<.5){gH=near*.00025*ns(t*900.);c*=.97+.06*ns(t*60.);}
 else if(id<1.5){vec2 q=t/.059;float w=.01+fw*9.,x1=bd(q.x,.24,w),y1=bd(q.y,.24,w),x2=bd(q.x+.5,.03,w),y2=bd(q.y+.5,.03,w);c=mix(a,b,(x1+y1)*.46);c=mix(c,a*1.35+.12,max(x2,y2)*.6);c*=1.-near*.08*step(.5,fract((t.x+t.y)*420.));}
@@ -890,7 +887,7 @@ else if(id<15.5){vec2 q=t/.026;float w=.01+fw*20.;c=mix(b,a,.5*(bd(q.x,.25,w)+bd
 else if(id<16.5){if(uEyes<.5)discard;gR=.3;}
 else if(id<17.5){float n=ns(t*420.)*.6+ns(t*900.)*.4;gH=near*.0016*n;c*=.86+.26*n;gR=1.;}
 else if(id>22.5){gE=.2;gR=.75;gK=1.;gS=1.;}
-else if(id>19.5){c=uLook>.5?wear(id-20.,t,fw):id<20.5?uMc:id<21.5?uMc*.66:mix(uMc,vec3(1.),.62);gE=.5;gR=1.;gK=1.;}
+else if(id>19.5){c=id<20.5?uMc:id<21.5?uMc*.66:mix(uMc,vec3(1.),.62);gE=.5;gR=1.;gK=1.;}
 else{float e=min(t.y,1.-t.y);c=mix(a,b,step(.035,e)*step(e,.05)+step(.06,e)*step(e,.066)+step(.012,e)*step(e,.018));gH=near*.0009*ns(vec2(t.x*1200.,t.y*1500.));gR=1.;}
 return pow(clamp(c,0.,1.),vec3(2.2));}
 ` + sh.fragmentShader

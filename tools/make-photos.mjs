@@ -27,7 +27,7 @@ const page = await open({ width: 960, height: 960 });
 const faces = await page.evaluate(async () => {
   const T = await import("three"), { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js"), L = LIVE, r = L.renderer, faces = {}; r.setAnimationLoop(null); r.setPixelRatio(1); r.setSize(960, 960, false);
   const shrink = (n, q) => { const c = document.createElement("canvas"); c.width = c.height = n; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(r.domElement, 0, 0, n, n); return c.toDataURL("image/webp", q); };
-  L.prepare(MEMBERS, false);
+  L.prepare(MEMBERS);
   /* うすいメンカラの背景の前で、胸から上を写す */
   const s = new T.Scene(), pm = new T.PMREMGenerator(r); s.environment = pm.fromScene(new RoomEnvironment(), .04).texture; s.environmentIntensity = .35;
   s.add(new T.HemisphereLight(0xffffff, 0xd8c8d8, 1.5)); const key = new T.DirectionalLight(0xffffff, 1.7); key.position.set(-1.2, 2.2, 3); s.add(key);

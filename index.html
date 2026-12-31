@@ -89,16 +89,14 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 /* PCでは右のペンライトと同じ幅の空きを左にも置き、タイトル列を画面中央にそろえる */
 @media (min-width:760px){ .practice{display:flex} #home .wrap::before{content:"";flex:none;width:calc(150px*var(--ui))} }
 
-/* メンバー一覧(プロフィール順=ペンライトの色順) */
-.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 12px}
-.mem{display:flex;align-items:center;gap:10px;min-width:0;font-size:14px;font-weight:800;text-align:left;border:0;border-radius:12px;padding:6px 8px;
-  background:var(--c);color:var(--t);transition:transform .1s,box-shadow .1s}
-.mem:hover{transform:translateY(-2px)} .mem:active{transform:scale(.97)}
-.mem.now,.mem:focus-visible{outline:none;box-shadow:0 0 0 2px #0c091a,0 0 0 5px #fff,0 0 20px var(--c)}
+/* 発光色の一覧。押すと練習用のペンライトがその色になる */
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 8px}
+.chip{display:flex;align-items:center;gap:7px;min-width:0;padding:5px 8px;border:0;border-radius:8px;background:transparent;font-size:13px;color:#ddd8f0;text-align:left;white-space:nowrap}
+.chip i{flex:none;width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.chip:hover{background:rgba(255,255,255,.08)}
+.chip.now,.chip:focus-visible{outline:none;background:rgba(255,255,255,.16);color:#fff}
+/* 結果の一覧に出るメンバーの写真 */
 .face{flex:none;width:44px;height:44px;border-radius:8px;border:2px solid #fff;object-fit:cover;background:#2a2540;display:block}
-.mem div{min-width:0} .mem div>span,.mem small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mem small{font-size:12px;margin-top:2px}
-.roster-note{font-size:12px;color:var(--sub);margin:-4px 0 10px}
 
 /* ============ ペンライト ============ */
 .pl{--c:#ff2020;display:flex;flex-direction:column;align-items:center;width:118px;touch-action:manipulation}
@@ -241,13 +239,10 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 .kp{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;white-space:nowrap;border-radius:6px;padding:0 4px}
 .kp i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px rgba(0,0,0,.35)}
 .kp span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
-.kp small{font-size:.8em;font-weight:500;margin-left:.6em;opacity:.75}
 .kp .no-b{color:#333;font-size:.95em}
 .kp.now{background:#1d1b20;color:#fff}
 .kp.now .no-b{color:#fff}
 .kanpe-card{height:100%}
-/* 「ふつう」(hard)はカンペなし */
-.hard .kanpe-btn,.hard .kanpe,.hard .kp-help{display:none}
 /* PCでもスマホと同じ縦1列にして、アイドルの立ち位置に重ねる */
 @media (min-width:641px){
   .kanpe{right:auto;width:calc(min(30vh,calc(270px*var(--ui))) + 40px*var(--ui));
@@ -355,9 +350,8 @@ placeVenue(); addEventListener('resize', placeVenue);
       <h1 class="title">メンカラ<br>チェンジ!</h1>
       <p class="lead">暗いステージに次々と登場するアイドル。<br>衣装の色=メンカラに、ペンライトを合わせよう!</p>
       <div class="seg" id="modeSeg">
-        <button data-mode="easy" class="on">超かんたん</button>
-        <button data-mode="normal">かんたん</button>
-        <button data-mode="hard">ふつう</button>
+        <button data-mode="easy" class="on">かんたん</button>
+        <button data-mode="normal">ふつう</button>
       </div>
       <div class="seg-note" id="modeNote">メンバーの頭の上とペンライトに色名が表示されます</div>
       <button class="big-btn" id="startBtn">START</button>
@@ -370,15 +364,14 @@ placeVenue(); addEventListener('resize', placeVenue);
           <li class="touch-help">ゲーム中は画面の<b>右下</b>で次の色、<b>左下</b>で前の色にもできます</li>
           <li><b>A</b>を2回連続で押す:今の色をメモリー。<b>A</b>を1回押す:メモリーした色を呼び出し</li>
           <li><b>A</b>を2秒長押し:消灯/点灯(点灯すると1番の色から)</li>
-          <li>ゲーム中は左下の<b>カンペ</b>を押している間、色の順番が見られます(タイムは止まりません。「ふつう」では使えません)</li>
+          <li>ゲーム中は左下の<b>カンペ</b>を押している間、色の順番が見られます(タイムは止まりません)</li>
           <li>色を合わせたら<b>0.5秒キープ</b>でクリア</li>
           <li>キーボード:<span class="kbd">→</span> B / <span class="kbd">←</span> C / <span class="kbd">↑</span> A / <span class="kbd">Shift</span> カンペ / <span class="kbd">Space</span> 一時停止</li>
         </ul>
       </div>
       <div class="card">
-        <h3>メンバーと発光色の順番</h3>
-        <p class="roster-note">メンバーを押すと、ペンライトがその子の色になります</p>
-        <div class="roster" id="roster"></div>
+        <h3>発光色の順番</h3>
+        <div class="chips" id="chips"></div>
       </div>
     </div>
     <div class="practice">
@@ -438,9 +431,9 @@ placeVenue(); addEventListener('resize', placeVenue);
           <li class="touch-help">画面の<b>右下</b>:次の色へ / <b>左下</b>:前の色へ</li>
           <li><b>A</b>を2回連続:今の色をメモリー / <b>A</b>を1回:メモリーした色を呼び出し</li>
           <li><b>A</b>を2秒長押し:消灯/点灯(点灯すると1番の色から)</li>
-          <li class="kp-help">左下の<b>カンペ</b>を押している間、色の順番を表示</li>
+          <li>左下の<b>カンペ</b>を押している間、色の順番を表示</li>
           <li>色を合わせたら<b>0.5秒キープ</b>でクリア</li>
-          <li>キーボード:<span class="kbd">→</span> B / <span class="kbd">←</span> C / <span class="kbd">↑</span> A <span class="kp-help">/ <span class="kbd">Shift</span> カンペ </span>/ <span class="kbd">Space</span> 一時停止・再開</li>
+          <li>キーボード:<span class="kbd">→</span> B / <span class="kbd">←</span> C / <span class="kbd">↑</span> A / <span class="kbd">Shift</span> カンペ / <span class="kbd">Space</span> 一時停止・再開</li>
         </ul>
       </div>
     </div>
@@ -479,7 +472,7 @@ placeVenue(); addEventListener('resize', placeVenue);
 // メンバーは data/members.js が持つ。全員、架空のアイドル。並び順=ペンライトの発光順(1〜22)
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>`&#${c.charCodeAt(0)};`);
 const MEMBERS = IDOLS.members.map((m,ci)=>({ ...m, ci }));
-const COLORS = MEMBERS.map(m=>({ n:m.color, h:m.code, who:m.name }));
+const COLORS = MEMBERS.map(m=>({ n:m.color, h:m.code }));
 const N = COLORS.length;
 const MEMBERS_PER_GAME = 10;
 const numB = i => `<span class="no-b">${i+1}</span>`; // 色番号バッジ
@@ -642,7 +635,7 @@ class Penlight {
     if(!this.on || this.mem===null) return;
     this.idx = this.mem; this.render();
   }
-  set(i){ clearTimeout(this.tapTimer); this.taps = 0; this.on = true; this.idx = i; this.render(); } // 色を直接えらぶ(ホームのメンバー一覧から)
+  set(i){ clearTimeout(this.tapTimer); this.taps = 0; this.on = true; this.idx = i; this.render(); } // 色を直接えらぶ(ホームの色の一覧から)
   releaseAll(){ Object.keys(this.held).forEach(k=>{ if(this.held[k]) this.up(k); }); }
 }
 
@@ -661,7 +654,7 @@ function mix(hex, amt){ // amt<0 暗く, amt>0 明るく
   return `rgb(${r},${g},${b})`;
 }
 function idolSVG(m){
-  const hd = mode==='hard', c = hd ? '#1d1a26' : m.color.h, d = hd ? HARD_C : mix(c,-.38), l = hd ? '#4a4458' : mix(c,.4), w = hd ? '#f1e8d6' : mix(c,.78), hc=m.hair, skin='#ffe3d1', skinS='#f2c5ac';
+  const c=m.color.h, d=mix(c,-.38), l=mix(c,.4), w=mix(c,.78), hc=m.hair, skin='#ffe3d1', skinS='#f2c5ac';
   const bow = (x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 L-13 -10 L-13 10Z M0 0 L13 -10 L13 10Z" fill="${c}" stroke="${d}" stroke-width="1.5" stroke-linejoin="round"/><circle r="3.6" fill="${d}"/></g>`;
   let back='', acc='';
   switch(STYLE2D[m.style] || m.style){
@@ -715,11 +708,9 @@ function show(id){
 let current = 'home';
 let mode = 'easy';
 const MODES = {
-  easy:  { n:'超かんたん', note:'メンバーの頭の上とペンライトに色名が表示されます' },
-  normal:{ n:'かんたん', note:'色名は表示されません。目で見て合わせよう' },
-  hard:  { n:'ふつう', note:'色のヒントもカンペもなし。名前だけがたより!' }
+  easy:  { n:'かんたん', note:'メンバーの頭の上とペンライトに色名が表示されます' },
+  normal:{ n:'ふつう', note:'色名は表示されません。目で見て合わせよう' },
 };
-const HARD_C = '#e2c070'; // 「ふつう」(hard)の演出の色。メンカラのヒントにならないように、いつも同じ
 const bestKey = () => 'menkara_best_' + mode;
 function fmt(ms){ return (ms/1000).toFixed(2); }
 
@@ -728,16 +719,13 @@ function fmt(ms){ return (ms/1000).toFixed(2); }
 const photosReady = new Promise(done=>{
   const s = document.createElement('script'); s.src = 'data/photos.js?v=' + IDOLS.photoVersion;
   s.onload = s.onerror = ()=>done(); document.head.appendChild(s);
-}).then(()=>{ for(const m of MEMBERS) m.src = (window.IDOL_PHOTOS || {})[m.id]; drawRoster(); });
+}).then(()=>{ for(const m of MEMBERS) m.src = (window.IDOL_PHOTOS || {})[m.id]; });
 const faceHTML = m => m.src ? `<img class="face" src="${m.src}" alt="">` : '<i class="face"></i>';
-function drawRoster(){
-  $('roster').innerHTML = MEMBERS.map(m=>`<button class="mem" data-ci="${m.ci}" style="--c:${m.code};--t:${textOn(m.code)}">${faceHTML(m)}<div><span>${esc(m.name)}</span><small>${numB(m.ci)} ${esc(m.color)}</small></div></button>`).join('');
-  markRoster(plHome);
-}
-function markRoster(p){ document.querySelectorAll('#roster .mem').forEach(e=>e.classList.toggle('now', p.on && +e.dataset.ci===p.idx)); }
-$('roster').addEventListener('click', e=>{ const b = e.target.closest('.mem'); if(!b) return; initAudio(); sfx.click(); plHome.set(+b.dataset.ci); });
+$('chips').innerHTML = COLORS.map((c,i)=>`<button class="chip" data-ci="${i}" style="--c:${c.h}"><i></i>${numB(i)}${esc(c.n)}</button>`).join('');
+function markChips(p){ document.querySelectorAll('#chips .chip').forEach((e,i)=>e.classList.toggle('now', p.on && i===p.idx)); }
+$('chips').addEventListener('click', e=>{ const b = e.target.closest('.chip'); if(!b) return; initAudio(); sfx.click(); plHome.set(+b.dataset.ci); });
 function buildKanpe(id){
-  $(id).innerHTML = COLORS.map((c,i)=>`<div class="kp" style="--c:${c.h}">${numB(i)}<i></i><span>${esc(c.who)}<small>${esc(c.n)}</small></span></div>`).join('');
+  $(id).innerHTML = COLORS.map((c,i)=>`<div class="kp" style="--c:${c.h}">${numB(i)}<i></i><span>${esc(c.n)}</span></div>`).join('');
   return [...$(id).children];
 }
 function markItems(items, p){ items.forEach((el,i)=>el.classList.toggle('now', p.on && i===p.idx)); }
@@ -751,7 +739,7 @@ function homeKanpe(on){
 }
 const plHome = new Penlight($('plHome'), { onChange: p => {
   if(homeKanpeOn) markItems(kpHomeItems, p);
-  markRoster(p);
+  markChips(p);
   $('practiceName').innerHTML = p.on ? `${numB(p.idx)} ${esc(COLORS[p.idx].n)}` : '消灯中';
 }});
 function refreshBest(){
@@ -766,7 +754,7 @@ $('modeSeg').addEventListener('click', e=>{
   refreshBest();
 });
 
-drawRoster(); refreshBest();
+markChips(plHome); refreshBest();
 
 /* ================= ゲーム ================= */
 let live3d = null; // 3Dの会場(live.js)。読み込めた時だけ入る
@@ -792,7 +780,7 @@ $('audience').innerHTML = Array.from({length:FANS},(_,i)=>
 const sticks = [...document.querySelectorAll('#audience .stick')];
 function audienceRandom(){ sticks.forEach(s=>{ clearTimeout(s.tm); s.ci = rand(N); s.style.setProperty('--c', COLORS[s.ci].h); }); }
 // 客席も同じペンライト。となりの色へ1つずつ押して、目当ての色まで進める
-function audienceTo(hex){ const even = shuffle(sticks.map((_,i)=>i%N)); sticks.forEach((s,i)=>{ const to = hex ? COLORS.findIndex(c=>c.h===hex) : even[i]; clearTimeout(s.tm); if(s.ci===undefined) s.ci = rand(N); const dir = (to - s.ci + N) % N <= N/2 ? 1 : -1, sp = 110 + rand(90);
+function audienceTo(hex){ const to = COLORS.findIndex(c=>c.h===hex); sticks.forEach(s=>{ clearTimeout(s.tm); if(s.ci===undefined) s.ci = rand(N); const dir = (to - s.ci + N) % N <= N/2 ? 1 : -1, sp = 110 + rand(90);
   const push = ()=>{ if(s.ci===to) return; s.ci = (s.ci + dir + N) % N; s.style.setProperty('--c', COLORS[s.ci].h); s.tm = setTimeout(push, sp); }; s.tm = setTimeout(push, 200 + Math.min(1500, -Math.log(1-Math.random())*400)); }); }
 
 // 一時停止に対応したタイマー
@@ -818,7 +806,7 @@ function startGame(){
   Object.assign(G, { kanpe:0, paused:false, running:false, phase:'idle', no:0, order:[], cur:null, target:-1, done:0, presses:0, optimal:0, times:[], matchSince:null });
   G.members = shuffle(MEMBERS).slice(0, MEMBERS_PER_GAME).map((m,i)=>({ ...m, i, color:COLORS[m.ci] }));
   G.left = G.members.slice(); // まだ登場していないメンバー
-  $('game').classList.toggle('easy', mode==='easy'); $('game').classList.toggle('hard', mode==='hard');
+  $('game').classList.toggle('easy', mode==='easy');
   plGame.reset(); plGame.enabled = true; // カウントダウン中も操作OK
   $('member').className = 'member'; $('member').innerHTML = '';
   $('spot').classList.remove('on'); $('floorLight').classList.remove('on');
@@ -826,7 +814,7 @@ function startGame(){
   $('hudNo').textContent = '0'; $('hudWho').textContent = 'まもなく開演'; $('hudCname').textContent = ''; $('hudTime').textContent = '0.00';
   $('nice').textContent = ''; $('ctag').className = 'ctag';
   audienceRandom();
-  if(live3d){ live3d.prepare(G.members, mode==='hard'); live3d.names(G.members.map(m=>m.name)); }
+  if(live3d){ live3d.prepare(G.members); live3d.names(G.members.map(m=>m.name)); }
   show('game');
   const seq = ['3','2','1','START!'];
   bgm.cue('game', 300 + 3*650);
@@ -848,20 +836,20 @@ function nextMember(){
   const from = plGame.on ? plGame.idx : 0, dist = (m.ci - from + N) % N;
   G.optimal += Math.min(dist, N - dist) + (plGame.on ? 0 : 1);
 
-  const el = $('member'), hard = mode==='hard', show = hard ? HARD_C : m.color.h; // show=演出に使う色
-  el.style.setProperty('--glow', show);
+  const el = $('member');
+  el.style.setProperty('--glow', m.color.h);
   el.innerHTML = idolSVG(m);
   el.className = 'member'; void el.offsetWidth; el.className = 'member enter';
   later(()=>{ if(el.classList.contains('enter')) el.className='member enter idle'; }, 500);
   $('spot').classList.add('on'); $('floorLight').classList.add('on');
-  $('gameBg').style.setProperty('--mc', show);
-  audienceTo(hard ? null : m.color.h);
+  $('gameBg').style.setProperty('--mc', m.color.h);
+  audienceTo(m.color.h);
   $('hudNo').textContent = G.no;
   $('hudWho').textContent = m.name;
   $('hudCname').textContent = '';
   $('ctag').style.setProperty('--c', m.color.h);
   $('ctag').style.setProperty('--t', textOn(m.color.h));
-  $('ctag').innerHTML = hard ? '' : `<span>${esc(m.color.n)}</span>`;
+  $('ctag').innerHTML = `<span>${esc(m.color.n)}</span>`;
   $('ctag').className = 'ctag show';
   $('nice').textContent = '';
   if(live3d) live3d.enter(m.i, m.color.h);
@@ -889,10 +877,9 @@ function cleared(){
   m.time = t; G.times.push(t); G.done += t;
   sfx.chime();
   const el = $('member'); el.className = 'member happy';
-  const show = mode==='hard' ? HARD_C : m.color.h;
-  $('nice').style.setProperty('--c', show);
+  $('nice').style.setProperty('--c', m.color.h);
   $('nice').textContent = t < 1500 ? 'はやい!' : t < 3000 ? 'ナイス!' : 'OK!';
-  sparks(show);
+  sparks(m.color.h);
   if(live3d) live3d.clear(m.color.h);
   later(()=>{ el.className = 'member exit'; $('ctag').className = 'ctag'; $('spot').classList.remove('on'); $('floorLight').classList.remove('on'); $('nice').textContent=''; if(live3d) live3d.exit(); }, 650);
   later(nextMember, 1150);
@@ -976,7 +963,7 @@ $('exitBtn').addEventListener('click', goHome);
 /* ================= カンペ ================= */
 function markKanpe(){ markItems(kpItems, plGame); }
 function kanpe(on){
-  if(on && (current!=='game' || G.paused || mode==='hard')) return;
+  if(on && (current!=='game' || G.paused)) return;
   if(on && !kanpeOn && G.running) G.kanpe++;
   kanpeOn = on;
   markKanpe();

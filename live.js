@@ -2,7 +2,7 @@
    Live ― 3Dのライブ会場（素材ファイル不要）
    ゲームの進行は index.html 側が持ち、ここは見た目だけを受け持つ。
    const L = Live(THREE, { RoomEnvironment });
-   L.prepare(members, hard)  次の公演のメンバーを用意する。hard=衣装も客席もメンカラにしない(画面では「ふつう」)
+   L.prepare(members)  次の公演のメンバーを用意する
    L.enter(i, hex)     i番目のメンバーが、hexの衣装でステージに飛び出す
    L.clear() / L.exit()  色が合って喜ぶ / ステージの下へ戻る
    L.finale()          全員がステージに並ぶ
@@ -209,8 +209,6 @@ function dance(b, t, p) {
   const hw = lerp(Math.sin(ph * 2), 1.25 * sw, wave), H = [V(.35 + .06 * hw, .44, .1), V3(.3 * hw + .08, 1, .05), V3(-1, 0, 0)]; const m = i => A[i].clone().lerp(H[i], sm(0, 1, Math.max(hap, fly, wave)));
   set(1, m(0), m(1), m(2), V3(1, -.7, -.2));
 }
-/* hard(画面では「ふつう」)では、衣装は全員おそろい(people.js の wear) */
-const GOLD = '#e2c070'; let hard = false;
 const FACE = { eye:'big', lash:true, brow:.03 };
 function makeIdol(m, i) {
   const p = people.spawn({ type:'idol', lazy:true, tweak:s => { s.hair.style = m.style; s.hair.c = parseInt(m.hair.slice(1), 16); s.face = Object.assign(s.face, FACE, { eye:m.eye || 'big', mouth:m.mouth || 'open' }); s.mask = null; s.glasses = null; delete s.clip; s.acc = { hold:1 }; s.pose = 'hang'; s.hand = 'open'; } });
@@ -225,7 +223,6 @@ function gather(members) {
   const ids = new Set(members.map(m => m.id)); troupe.forEach((p, id) => { if (!ids.has(id) && p !== guest) { people.remove(p); troupe.delete(id); } });
   members.forEach((m, i) => { if (!troupe.has(m.id)) troupe.set(m.id, makeIdol(m, i)); });
 }
-const dress = (p, on) => { p.mat.userData.u.uLook.value = on ? 1 : 0; };
 const paint = (p, hex) => p.mc.setStyle(hex, THREE.LinearSRGBColorSpace);
 
 /* 目の前のお客さん */
@@ -341,7 +338,7 @@ function aim(dt) { const g = goal(); if (!view || dt < 0) view = g; else { const
 /* ================= 進行 ================= */
 let homeM = []; // homeM=ホームのアイドルになるメンバー
 let homeI = 0, homeT = 0; const HOME_SEC = 4.5; // ホームは何秒かごとに次のメンバーへかわり、客席もその子の色になる。手元のペンライトとは関係しない
-function homeMember(now) { const m = homeM[homeI]; if (!m) return; gather([m, homeM[(homeI + 1) % homeM.length]]); /* 次の人も先に作っておく */ hide(guest); guest = troupe.get(m.id); guest.st = 'dance'; guest.object.position.y = TOP; guest.object.visible = innerWidth > 1000; dress(guest, false); paint(guest, m.code); crowd(m.code, now); ledText(m.name); }
+function homeMember(now) { const m = homeM[homeI]; if (!m) return; gather([m, homeM[(homeI + 1) % homeM.length]]); /* 次の人も先に作っておく */ hide(guest); guest = troupe.get(m.id); guest.st = 'dance'; guest.object.position.y = TOP; guest.object.visible = innerWidth > 1000; paint(guest, m.code); crowd(m.code, now); ledText(m.name); }
 /* くるっと1回転して、後ろを向いた時に入れかわる */
 function stepHome(d) {
   if (mode3 !== 'home' || !homeM.length) return; const a = homeT; homeT += d; const t0 = HOME_SEC - .35, t = clamp((homeT - t0) / .7, 0, 1);
@@ -350,15 +347,13 @@ function stepHome(d) {
 }
 const ixOf = hex => Math.max(0, COLORS.findIndex(c => c.h === hex));
 function crowd(hex, now) { const i = ixOf(hex); fans.forEach(f => fanTo(f, i, now)); moodTo.set(hex); } // 客席みんなをその子の色へ
-/* hard:客席はどの色も同じ人数になるように、ばらばらに配る。照明はいつも同じ色 */
-function scatter(now) { const l = fans.map((_, i) => i % PAL.length); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } fans.forEach((f, i) => fanTo(f, l[i], now)); moodTo.set(0xa58a5c); }
 function mix(cols) { const l = cols ? cols.map(ixOf) : PAL.map((_, i) => i); fans.forEach(f => fanTo(f, l[Math.floor(random() * l.length)], !cols)); moodTo.set(0x6a4ad0); } // 開演前はばらばら、フィナーレは10人の色
 let lightOn = 0, lightTo = 0;
 const api = {
-  prepare(members, isHard) { hard = !!isHard; now = null; hide(guest); gather(members); cast = members.map(m => troupe.get(m.id)); cast.forEach((p, i) => { hide(p, i); p.object.visible = true; p.k = i % 4; dress(p, hard); }); mode3 = 'game'; view = null; hard ? scatter(true) : mix(); lightTo = 0; ledText('まもなく開演'); lift.position.y = TOP - 2.2; penG.lk = null; },
-  enter(i, hex) { if (now) { now.st = 'wait'; now.object.position.y = -3; } const p = now = cast[i]; if (!p) return; paint(p, hex); p.st = 'up'; p.s = 0; p.hap = p.fly = 0; p.object.visible = true; p.object.rotation.y = 0; p.object.scale.setScalar(1); hard ? scatter() : crowd(hex); lightTo = 1; ledText(p.name || ''); },
+  prepare(members) { now = null; hide(guest); gather(members); cast = members.map(m => troupe.get(m.id)); cast.forEach((p, i) => { hide(p, i); p.object.visible = true; p.k = i % 4; }); mode3 = 'game'; view = null; mix(); lightTo = 0; ledText('まもなく開演'); lift.position.y = TOP - 2.2; penG.lk = null; },
+  enter(i, hex) { if (now) { now.st = 'wait'; now.object.position.y = -3; } const p = now = cast[i]; if (!p) return; paint(p, hex); p.st = 'up'; p.s = 0; p.hap = p.fly = 0; p.object.visible = true; p.object.rotation.y = 0; p.object.scale.setScalar(1); crowd(hex); lightTo = 1; ledText(p.name || ''); },
   names(l) { l.forEach((n, i) => { if (cast[i]) cast[i].name = n; }); },
-  clear(hex) { if (!now) return; now.st = 'happy'; now.s = 0; uSea.uHype.to = 1; burst(46, hard ? [GOLD, WHITE, GOLD] : [hex, WHITE, hex], false); },
+  clear(hex) { if (!now) return; now.st = 'happy'; now.s = 0; uSea.uHype.to = 1; burst(46, [hex, WHITE, hex], false); },
   exit() { if (!now) return; now.st = 'down'; now.s = 0; lightTo = .12; uSea.uHype.to = 0; },
   finale(cols) { now = null; mode3 = 'finale'; mix(cols); lightTo = 1; uSea.uHype.to = 1; ledText('ありがとう！'); lift.position.y = TOP - .03; cast.forEach((p, i) => { if (cols[i]) paint(p, cols[i]); const nf = Math.floor(cast.length / 2), bk = i >= nf, cnt = bk ? cast.length - nf : nf, gap = Math.min(.92, 5 / Math.max(1, cnt - (cast.length % 2 ? 1 : .5))), q = (bk ? i - nf : i) - (cnt - 1) / 2; p.object.position.set((q + (cast.length % 2 ? 0 : bk ? .25 : -.25)) * gap * (bk ? 1.22 : 1) /* 後ろの列は遠いぶん広げ、前の人の間から顔が見えるようにする */, TOP, CZ + (bk ? -1.35 : .75) - Math.abs(q) * .12 * (bk ? 0 : 1)); p.object.rotation.y = 0; p.object.visible = true; p.st = 'line'; p.s = -i * .05; p.fly = 0; }); burst(CONF, cols.concat(WHITE), true); },
   /* first=絵から3Dへ入れかわる最初の1回。絵を撮った時と同じ瞬間・同じ明るさ・同じ客席から動き出す */
