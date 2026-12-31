@@ -127,6 +127,11 @@ function heldHand(kind, cell) {
   FG = K.map((k, i) => { const l = [.93, 1.04, 1, .84][i], c = .8 + i * .18, y = k[1], z = k[2]; return chain([k, [.0012 * c, y - .034 * l, z * 1.05], [.0075 * c, y - .057 * l, z * 1.05], [.0178 * c, y - .074 * l, z * 1.02]], [.0093, .0085, .0076, .0063].map(v => v * [1, 1.03, 1, .9][i])); });
   TH = chain([[.001, -.012, .003], [.0065, -.028, .019], [.0145, -.05, .0365], [.0195, -.068, .0415], [.0235, -.0825, .0405]], [.0118, .0122, .0104, .0088, .007]);
   lo = [-.034, -.162, -.042]; size = [.076, .182, .098]; hull = () => 1;
+  } else if (kind === 'open') { // アイドルの「パー」。指は短くふっくらさせ、扇のように軽く開く
+  K = [[-.0005, -.056, .0225], [-.001, -.0585, .0078], [-.001, -.0575, -.0075], [0, -.053, -.0215]];
+  FG = K.map((k, i) => { const a = [.26, .08, -.1, -.32][i], l = [.036, .041, .037, .029][i], P = (t, x) => [x, k[1] - Math.cos(a) * l * t, k[2] + Math.sin(a) * l * t]; return chain([k, P(.5, .0002), P(1, .0032)], [.0112, .0106, .0094].map(v => v * [1, 1.02, 1, .92][i])); });
+  TH = chain([[.001, -.012, .003], [.004, -.024, .02], [.0065, -.036, .0355], [.0075, -.0475, .0465]], [.013, .0135, .0114, .0098]);
+  lo = [-.034, -.122, -.052]; size = [.068, .142, .118]; hull = () => 1;
   } else if (kind === 'stick') {
   const cx = .0275, cy = -.078; K = [[-.0015, -.066, .0245], [-.0025, -.0695, .0082], [-.002, -.068, -.0082], [-.0005, -.0625, -.0235]];
   FG = K.map((k, i) => { const z = k[2] * .98, s = [1, 1.03, 1, .95][i], r = [1, 1.04, 1, .9][i], P = (a, q) => [cx + Math.cos(a * PI / 180) * q * s, cy + Math.sin(a * PI / 180) * q * s, z]; return chain([k, P(212, .0268), P(262, .0268), P(312, .0265), P(352, .0258), P([30, 34, 28, 18][i], .0246)], [.0095, .0092, .0088, .0083, .0077, .0068].map(v => v * r)); });
@@ -559,12 +564,12 @@ function buildGeometry(spec, q) {
   }
   /* 手。grip=握る  phone=スマホを持つ  rest=自然に下ろす。座標は [手のひら側, 下, 前] */
   function hand(L) {
-    const w = L > 0 ? 7 : 10, h = sc * (f ? .92 : 1.03), x0 = L * D.shA, sp = s.pose, kind = L < 0 && ac.phone !== undefined ? 'phone' : ac.sign || (L > 0 ? ac.brief || ac.shopper || ac.light2 || /^strap$/.test(sp) : ac.light || ac.hold || ac.fan !== undefined || ac.cane || ac.trolley || /^strap/.test(sp)) ? 'grip' : L < 0 && s.hand === 'peace' ? 'peace' : 'rest', turn = kind === 'phone';
+    const w = L > 0 ? 7 : 10, h = sc * (f ? .92 : 1.03), x0 = L * D.shA, sp = s.pose, kind = L < 0 && ac.phone !== undefined ? 'phone' : ac.sign || (L > 0 ? ac.brief || ac.shopper || ac.light2 || /^strap$/.test(sp) : ac.light || ac.hold || ac.fan !== undefined || ac.cane || ac.trolley || /^strap/.test(sp)) ? 'grip' : L < 0 && s.hand === 'peace' ? 'peace' : L > 0 && s.hand === 'open' ? 'open' : 'rest', turn = kind === 'phone';
     const at = ([m, y, z]) => turn ? [x0 - L * m * h, wrY + y * h, z * h] : [x0 - L * m * h, wrY + y * h, z * h], hk = X({ w }, sk);
     /* 手首から手のひら */
     const wrist = (x, y) => { const k = sm(wrY + .03 * sc, wrY - .008 * sc, y); return [w - 1, 1 - k, w, k]; };
     if (q >= .6) { const g = heldHand(kind, q >= 2.05 ? .0018 : q >= 1.5 ? .0026 : q >= .95 ? .0036 : .005), n0 = M.p.length / 3, c = [s.skin >> 16 & 255, s.skin >> 8 & 255, s.skin & 255];
-      for (let i = 0; i < g.pos.length; i += 3) { const X = g.pos[i], Y = g.pos[i + 1], Z = g.pos[i + 2], t = turn ? .5 * sm(.026, .046, X * Math.cos(PH) - (Y + .0993) * Math.sin(PH)) : (kind === 'grip' ? .5 * sm(.03, .046, X) : .5 * sm(-.1, -.14, Y)); const v = at([X, Y, Z]), b = Math.round(wrist(0, v[1])[3] * 255); M.p.push(...v); M.n.push(-L * g.nor[i] * 127, g.nor[i + 1] * 127, g.nor[i + 2] * 127, 0); M.a.push(c[0], Math.round(c[1] * (1 - .09 * t)), Math.round(c[2] * (1 - .1 * t)), sk.pat || 0); M.b.push(c[0], c[1], c[2], sk.ex || 0); M.t.push(X, Y); M.si.push(w, w - 1, 0, 0); M.sw.push(b, 255 - b, 0, 0); }
+      for (let i = 0; i < g.pos.length; i += 3) { const X = g.pos[i], Y = g.pos[i + 1], Z = g.pos[i + 2], t = turn ? .5 * sm(.026, .046, X * Math.cos(PH) - (Y + .0993) * Math.sin(PH)) : (kind === 'grip' ? .5 * sm(.03, .046, X) : .5 * (kind === 'open' ? sm(-.078, -.106, Y) : sm(-.1, -.14, Y))); const v = at([X, Y, Z]), b = Math.round(wrist(0, v[1])[3] * 255); M.p.push(...v); M.n.push(-L * g.nor[i] * 127, g.nor[i + 1] * 127, g.nor[i + 2] * 127, 0); M.a.push(c[0], Math.round(c[1] * (1 - .09 * t)), Math.round(c[2] * (1 - .1 * t)), sk.pat || 0); M.b.push(c[0], c[1], c[2], sk.ex || 0); M.t.push(X, Y); M.si.push(w, w - 1, 0, 0); M.sw.push(b, 255 - b, 0, 0); }
       for (let i = 0; i < g.ix.length; i += 3) M.ix.push(n0 + g.ix[i], n0 + g.ix[i + (L > 0 ? 2 : 1)], n0 + g.ix[i + (L > 0 ? 1 : 2)]); }
     else M.grid(18, 14, (u, v) => {
       const a = u * TAU, y = lerp(.016, -.082, v), k = v > .86 ? Math.sqrt(Math.max(0, 1 - Math.pow((v - .86) / .14, 2))) : 1, wd = lerp(.0215, .0345, sm(.1, .62, v)) * (1 - .06 * sm(.8, 1, v)), tk = lerp(.0185, .0145, sm(.1, .9, v)) + .004 * gs(v - .45, .25);
@@ -574,8 +579,9 @@ function buildGeometry(spec, q) {
     /* 手首から前腕。袖の中で手が途切れて浮いて見えないように、奥までつなぐ */
     M.grid(16, 6, (u, v) => { const a = u * TAU, y = lerp(.1, -.004, v), g = q >= .6 ? lerp(.0205, .0165, v) : lerp(.0215, .0195, v); return at(turn ? [-Math.cos(a) * g * 1.04, y, Math.sin(a) * g * .92] : [Math.sin(a) * g * .92, y, Math.cos(a) * g * 1.04]); }, X({ closed: 1, mu: 7, mv: 3 }, sk, { w: wrist }));
     const nailC = s.nail || [16, 8, 0].reduce((o, b) => o | Math.min(255, Math.round((s.skin >> b & 255) * .86 + 255 * .14 * (b === 16 ? 1 : .72))) << b, 0);
-    if (q < .6) { if (kind === 'rest' || kind === 'peace') M.sup(...at([.006, -.1, 0]), .013 * h, .034 * h, .031 * h, .7, .7, X({ seg: .5 }, hk)); else if (kind === 'grip') M.sup(...at([.02, -.088, 0]), .022 * h, .022 * h, .033 * h, .8, .7, X({ seg: .5 }, hk)); else M.sup(...at([.012, -.072, -.001]), .033 * h, .05 * h, .0125 * h, .8, .7, X({ seg: .5, rot: [0, 0, .7] }, hk)); }
+    if (q < .6) { if (kind === 'rest' || kind === 'peace' || kind === 'open') M.sup(...at([.006, -.1, 0]), .013 * h, .034 * h, .031 * h, .7, .7, X({ seg: .5 }, hk)); else if (kind === 'grip') M.sup(...at([.02, -.088, 0]), .022 * h, .022 * h, .033 * h, .8, .7, X({ seg: .5 }, hk)); else M.sup(...at([.012, -.072, -.001]), .033 * h, .05 * h, .0125 * h, .8, .7, X({ seg: .5, rot: [0, 0, .7] }, hk)); }
     if (kind === 'rest') { if (q >= .6) for (let i = 0; i < 4; i++) { const l = [.93, 1.04, 1, .84][i], c = .8 + i * .18, n = at([.0148 * c - .0046, [-.066, -.0695, -.068, -.0625][i] - .0715 * l - .0028, [.0245, .0082, -.0082, -.0237][i]]); M.sup(n[0], n[1], n[2], .0017 * h, .0058 * h, .0042 * h, .7, .8, { c: nailC, pat: P.leather, w, seg: .6, d: 1, rot: [0, 0, -L * (.45 + .1 * i)] }); } }
+    else if (kind === 'open') { if (q >= .6) for (const [y, z, r] of [[-.0905, .032, .26], [-.0985, .0111, .08], [-.0935, -.0112, -.1], [-.0795, -.0306, -.32]]) { const n = at([-.0058, y, z]); M.sup(n[0], n[1], n[2], .0016 * h, .0062 * h, .005 * h, .8, .85, { c: nailC, pat: P.leather, w, seg: .6, d: 1, rot: [-r, 0, 0] }); } }
     else if (kind === 'peace') { if (q >= .6) for (const [m, y, z, r] of [[-.0032, -.1425, .0388, .09], [-.0038, -.1525, -.0008, -.05]]) { const n = at([m, y, z]); M.sup(n[0], n[1], n[2], .0016 * h, .0062 * h, .0044 * h, .7, .8, { c: nailC, pat: P.leather, w, seg: .6, d: 1 }); } }
     else if (kind === 'grip') { if (q >= .6) { const n = at([.0588, -.0805, .0215]); M.sup(n[0], n[1], n[2], .002 * h, .0066 * h, .0048 * h, .7, .8, { c: nailC, pat: P.leather, w, seg: .6, d: 1, rot: [0, L * .5, L * .3] }); } }
     else if (q >= .6) for (const [a, b, z, x, y, k] of [[-.0425, .0065, .0306, .0046, .0062, .0014]]) { const n = at([...onPh(a, b), z]); M.sup(n[0], n[1], n[2], x * h, y * h, k * h, .7, .8, { c: nailC, pat: P.leather, w, seg: .6, d: 1, rot: [0, .12, -PH] }); }
@@ -853,14 +859,17 @@ function makeSpec(r, type, n, bag, want, stow) {
 function makeMaterial(THREE, opt) {
   const tex = new THREE.CanvasTexture(drawAtlas()); tex.anisotropy = 8; tex.flipY = false;
   const m = new THREE.MeshStandardMaterial({ side:THREE.DoubleSide, roughness:.8, metalness:0 }); if (+THREE.REVISION < 129) m.skinning = true;
-  const U = m.userData.u = { uAtlas:{ value:tex }, uEyes:{ value:opt.eyes ? 1 : 0 }, uMc:{ value:new THREE.Color(1, 1, 1) } };
+  const U = m.userData.u = { uAtlas:{ value:tex }, uEyes:{ value:opt.eyes ? 1 : 0 }, uMc:{ value:new THREE.Color(1, 1, 1) }, uLook:{ value:0 } }; // uLook=0:メンカラの衣装 1:メンカラを使わない黒と金の衣装
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'attribute vec4 aA;attribute vec4 aB;attribute vec2 aT;varying vec4 vA;varying vec4 vB;varying vec2 vT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=aA;vB=aB;vT=aT;');
-    sh.fragmentShader = `varying vec4 vA;varying vec4 vB;varying vec2 vT;uniform sampler2D uAtlas;uniform float uEyes;uniform vec3 uMc;float gH=0.;float gR=.85;float gM=0.;float gE=0.;float gK=0.;float gS=0.;
+    sh.fragmentShader = `varying vec4 vA;varying vec4 vB;varying vec2 vT;uniform sampler2D uAtlas;uniform float uEyes;uniform vec3 uMc;uniform float uLook;float gH=0.;float gR=.85;float gM=0.;float gE=0.;float gK=0.;float gS=0.;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float bd(float x,float w,float a){x=abs(fract(x)-.5);return 1.-smoothstep(w-a,w+a,x);}
+/* 黒地に金の線のアーガイル柄。k=0:生地 1:さし色 2:フリルとブーツ */
+vec3 wear(float k,vec2 t,float fw){vec3 gold=vec3(.86,.69,.36),ivory=vec3(.95,.92,.86);vec2 q=t/vec2(.062,.085);float w=.012+fw*12.,d=abs(fract(q.x)-.5)+abs(fract(q.y)-.5);
+vec3 c=mix(vec3(.085,.08,.11),vec3(.23,.215,.27),smoothstep(.5-w,.5+w,d));c=mix(c,gold,max(bd(q.x+q.y+.5,.022,w),bd(q.x-q.y+.5,.022,w)));return k>1.5?ivory:k>.5?gold:c;}
 vec3 ppl(){float id=floor(vA.a*255.+.5);vec3 a=vA.rgb,b=vB.rgb,c=a;vec2 t=vT;float fw=max(length(fwidth(t)),1e-5),near=clamp(1.-fw/.0016,0.,1.);
 if(id<.5){gH=near*.00025*ns(t*900.);c*=.97+.06*ns(t*60.);}
 else if(id<1.5){vec2 q=t/.059;float w=.01+fw*9.,x1=bd(q.x,.24,w),y1=bd(q.y,.24,w),x2=bd(q.x+.5,.03,w),y2=bd(q.y+.5,.03,w);c=mix(a,b,(x1+y1)*.46);c=mix(c,a*1.35+.12,max(x2,y2)*.6);c*=1.-near*.08*step(.5,fract((t.x+t.y)*420.));}
@@ -881,7 +890,7 @@ else if(id<15.5){vec2 q=t/.026;float w=.01+fw*20.;c=mix(b,a,.5*(bd(q.x,.25,w)+bd
 else if(id<16.5){if(uEyes<.5)discard;gR=.3;}
 else if(id<17.5){float n=ns(t*420.)*.6+ns(t*900.)*.4;gH=near*.0016*n;c*=.86+.26*n;gR=1.;}
 else if(id>22.5){gE=.2;gR=.75;gK=1.;gS=1.;}
-else if(id>19.5){c=id<20.5?uMc:id<21.5?uMc*.66:mix(uMc,vec3(1.),.62);gE=.5;gR=1.;gK=1.;}
+else if(id>19.5){c=uLook>.5?wear(id-20.,t,fw):id<20.5?uMc:id<21.5?uMc*.66:mix(uMc,vec3(1.),.62);gE=.5;gR=1.;gK=1.;}
 else{float e=min(t.y,1.-t.y);c=mix(a,b,step(.035,e)*step(e,.05)+step(.06,e)*step(e,.066)+step(.012,e)*step(e,.018));gH=near*.0009*ns(vec2(t.x*1200.,t.y*1500.));gR=1.;}
 return pow(clamp(c,0.,1.),vec3(2.2));}
 ` + sh.fragmentShader

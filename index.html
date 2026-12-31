@@ -7,14 +7,16 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="メンカラチェンジ!"><meta property="og:locale" content="ja_JP"><meta property="og:url" content="https://blue18black.github.io/penlight/">
 <meta property="og:title" content="メンカラチェンジ!"><meta property="og:description" content="ステージに登場するアイドルの衣装の色に、ペンライトの色を素早く合わせる3Dゲーム。">
 <meta property="og:image" content="https://blue18black.github.io/penlight/images/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="images/app/192.png"><link rel="apple-touch-icon" href="images/app/apple.png"><link rel="manifest" href="manifest.webmanifest">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="メンカラチェンジ">
 <meta name="description" content="ステージに登場するアイドルのメンカラに、ペンライトの色を素早く合わせるゲーム">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+<meta name="theme-color" content="#07060d">
+<link rel="icon" href="images/app/192.png"><link rel="apple-touch-icon" href="images/app/apple.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="メンカラチェンジ"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet" crossorigin>
 <style>
 :root{
+  --ps:1; /* ペンライトの拡大率(JSで設定) */
   --ui:1; /* 大きいモニター用の拡大率(JSで設定) */
   --bg:#07060d; --ink:#fff; --sub:#b8b2d4; --accent:#ff4fa3; --panel:rgba(255,255,255,.06);
 }
@@ -74,21 +76,29 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 .card li{padding-left:1.1em;text-indent:-1.1em}
 .card li::before{content:"♪ ";color:var(--accent)}
 .kbd{display:inline-block;border:1px solid rgba(255,255,255,.35);border-radius:5px;padding:0 5px;font-size:11px;line-height:1.5;text-indent:0}
-.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px 10px}
 /* 色番号(①などは小さく読みにくいので丸囲みの数字にする) */
 .no-b{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:1.7em;height:1.7em;padding:0 .25em;
   border:1.5px solid currentColor;border-radius:999px;font-size:.85em;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;vertical-align:middle}
-.chip{display:flex;align-items:center;gap:6px;font-size:12px;color:#ddd8f0;white-space:nowrap;overflow:hidden}
-.chip i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
 /* 大きい画面ではゲーム画面と同じ倍率で拡大(見た目の幅=150px×倍率になるよう左右に余白を足す) */
 .practice{display:none;flex:none;width:150px;flex-direction:column;align-items:center;gap:10px;position:sticky;top:20px;
-  transform:scale(var(--ui));transform-origin:top center;margin:0 calc(75px*(var(--ui) - 1))}
+  transform:scale(min(var(--ps),var(--ui)));transform-origin:top center;margin:0 calc(75px*(var(--ui) - 1))}
 .practice .pl{position:relative}
-.practice .pl-tube{height:clamp(200px,calc(100vh / var(--ui) - 320px),540px)}
+.practice .pl-tube{height:500px} /* ゲーム中と同じ形 */
 .practice-cap{font-size:12px;color:var(--sub);text-align:center}
 .practice-name{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:800;letter-spacing:.08em;min-height:22px;white-space:nowrap}
 /* PCでは右のペンライトと同じ幅の空きを左にも置き、タイトル列を画面中央にそろえる */
 @media (min-width:760px){ .practice{display:flex} #home .wrap::before{content:"";flex:none;width:calc(150px*var(--ui))} }
+
+/* メンバー一覧(プロフィール順=ペンライトの色順) */
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 12px}
+.mem{display:flex;align-items:center;gap:10px;min-width:0;font-size:14px;font-weight:800;text-align:left;border:0;border-radius:12px;padding:6px 8px;
+  background:var(--c);color:var(--t);transition:transform .1s,box-shadow .1s}
+.mem:hover{transform:translateY(-2px)} .mem:active{transform:scale(.97)}
+.mem.now,.mem:focus-visible{outline:none;box-shadow:0 0 0 2px #0c091a,0 0 0 5px #fff,0 0 20px var(--c)}
+.face{flex:none;width:44px;height:44px;border-radius:8px;border:2px solid #fff;object-fit:cover;background:#2a2540;display:block}
+.mem div{min-width:0} .mem div>span,.mem small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mem small{font-size:12px;margin-top:2px}
+.roster-note{font-size:12px;color:var(--sub);margin:-4px 0 10px}
 
 /* ============ ペンライト ============ */
 .pl{--c:#ff2020;display:flex;flex-direction:column;align-items:center;width:118px;touch-action:manipulation}
@@ -122,6 +132,8 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 .pl-btn.b{width:28px;height:28px;right:5px;top:44px}
 /* タップ領域を少し広げる(隣のボタンとは重ならない範囲) */
 .pl-btn::before{content:"";position:absolute;inset:-5px;border-radius:50%}
+/* 低い画面ではペンライトごと小さくなるので、指で押す端末では、ほかのボタンがない側へ広げる */
+@media (pointer:coarse){ .pl-btn.a::before{inset:-40px -16px -4px;border-radius:16px} .pl-btn.c::before{inset:-3px -3px -40px -40px;border-radius:16px} .pl-btn.b::before{inset:-3px -40px -40px -3px;border-radius:16px} }
 .pl-hint{position:absolute;left:0;right:0;top:94px;display:flex;justify-content:space-between;padding:0 2px;
   font-size:9px;color:rgba(255,255,255,.45);letter-spacing:-.02em;pointer-events:none}
 
@@ -198,6 +210,14 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 }
 
 #game.paused *{animation-play-state:paused!important}
+/* スマホ:画面の左下・右下を押しても色が変わる(目印は出さない)。カンペ・ペンライトのボタン・一時停止はこの上に重なり、そちらが優先される */
+.tap,.touch-help{display:none}
+@media (pointer:coarse){
+  .touch-help{display:list-item;list-style:none}
+  .tap{display:block;position:absolute;z-index:5;bottom:0;width:50%;height:42%;touch-action:none}
+  .tap.c{left:0} .tap.b{right:0}
+  .pl-game{pointer-events:none} .pl-game .pl-panel{pointer-events:auto} /* ボタンのすぐそばを押しても、となりの範囲は反応させない */
+}
 /* カンペ */
 .kanpe-btn{position:absolute;z-index:9;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));
   border:2px solid rgba(255,255,255,.85);background:#f7f3e8;color:#222;border-radius:12px;padding:8px 14px 7px;
@@ -220,10 +240,14 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
   gap:2px 8px;align-content:start}
 .kp{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;white-space:nowrap;border-radius:6px;padding:0 4px}
 .kp i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px rgba(0,0,0,.35)}
+.kp span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.kp small{font-size:.8em;font-weight:500;margin-left:.6em;opacity:.75}
 .kp .no-b{color:#333;font-size:.95em}
 .kp.now{background:#1d1b20;color:#fff}
 .kp.now .no-b{color:#fff}
 .kanpe-card{height:100%}
+/* 「ふつう」(hard)はカンペなし */
+.hard .kanpe-btn,.hard .kanpe,.hard .kp-help{display:none}
 /* PCでもスマホと同じ縦1列にして、アイドルの立ち位置に重ねる */
 @media (min-width:641px){
   .kanpe{right:auto;width:calc(min(30vh,calc(270px*var(--ui))) + 40px*var(--ui));
@@ -268,7 +292,7 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 .list{width:100%;display:flex;flex-direction:column;gap:6px}
 .row{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:10px;padding:8px 12px;font-size:14px}
 .row .no{width:20px;color:var(--sub);font-size:12px}
-.row .dot{width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);flex:none}
+.row .face{width:38px;height:38px;border:3px solid var(--c)}
 .row .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .cn{font-size:11px;color:var(--sub);margin-left:6px}
 .row .tm{font-variant-numeric:tabular-nums;font-weight:800}
@@ -279,26 +303,48 @@ button{font-family:inherit;touch-action:manipulation;cursor:pointer}
 /* ============ 3D表示(body.g3d)。3Dが使えない環境では、このクラスが外れて元の2D表示になる ============ */
 #view3d{position:fixed;inset:0;display:block;touch-action:none}
 body:not(.g3d) #view3d{display:none}
+/* 3Dの会場ができるまでは、会場の絵を出しておく。できたら、ふわっと3Dに切り替える */
+#venue{position:fixed;inset:0;background-repeat:no-repeat}
+body:not(.g3d) #venue{display:none}
+#view3d{opacity:0;transition:opacity .6s ease}
+.live #view3d{opacity:1}
 .snd{font-size:20px}
 .snd.off{color:rgba(255,255,255,.45)}
 .snd.off::after{content:'';position:absolute;left:50%;top:50%;width:26px;height:2px;margin:-1px 0 0 -13px;background:#ff8fa8;transform:rotate(-45deg);border-radius:2px}
 .g3d .stage-bg,.g3d .spot,.g3d .floor-light,.g3d .audience{display:none}
 .g3d .member{visibility:hidden}
 .g3d .pl-tube,.g3d .pl-collar,.g3d .pl-handle{background:none!important;box-shadow:none!important;border-color:transparent;animation:none!important}
-.g3d .pl-tube::after,.g3d .pl-hint,.g3d .pl-label{display:none!important}
+.g3d .pl-tube::after,.g3d .pl-hint{display:none!important}
 .g3d .pl-panel{border-color:transparent}
 .g3d .pl-btn{background:none!important;box-shadow:none!important;color:transparent}
-/* 色名の表示画面と、握る手の分だけ持ち手を長くする */
-.g3d .pl-game{--hv:clamp(190px,calc(100vh / var(--ui) - 300px),362px);bottom:0}
-.g3d .pl-game .pl-handle{height:var(--hv)}
-.g3d .pl-game .pl-panel{top:50px}
-.g3d .pl-game .pl-tube{height:clamp(200px,calc(100vh / var(--ui) - 100px - var(--hv)),540px)}
+/* ペンライトの形はどの画面でも同じ(光る部分500、持ち手322)。画面に合わせて、丸ごと --ps 倍にする。
+   持ち手の下の68は画面の外。正解して振り上げても、持ち手の終わりが見えない */
+.g3d .pl-game{--dip:68px;transform:scale(var(--ps));bottom:calc(var(--dip) * var(--ps) * -1)}
+.g3d .pl-game .pl-tube{height:500px}
+.g3d .pl-game .pl-handle{height:322px}
+/* 色の名前。目を動かさずに見くらべられるように、メンバーの頭の上の色名と同じ高さ(--tag。.ctag の bottom と同じ計算)で、ペンライトのすぐ左に出す。文字の大きさはペンライトと一緒に縮めない */
+.g3d .pl-game .pl-label{font-size:calc(15px * var(--ui) / var(--ps));top:auto;left:auto;right:calc(100% + .8em);--tag:calc((11vh + min(60vh,540px * var(--ui)) - 4px - 2px * var(--ui)) / var(--ps) + var(--dip));bottom:var(--tag);flex-direction:row;align-items:center;gap:.4em;height:2em;padding:0 .8em 0 .5em;border-radius:1em;background:rgba(10,8,22,.74);color:#fff;letter-spacing:.04em;white-space:nowrap}
+/* 縦長の画面は横に空きがないので、頭の上の色名より少し上で、ペンライトに重ねる */
+@media (max-width:759px) and (orientation:portrait){ .g3d .pl-game .pl-label{right:-.5em;bottom:calc(var(--tag) + 2.1em)} }
 .g3d .overlay.end{align-items:flex-end;padding-bottom:12vh} /* 並んだメンバーに文字を重ねない */
 .g3d .card{background:rgba(12,9,26,.62)}
 .g3d .hud .who,.g3d .hud .timer,.g3d .hud .count{text-shadow:0 0 8px #000,0 1px 3px #000}
+/* 全画面で開いた時に、上の時計やカメラの穴と重ならないようにする */
+#home .wrap,#result .wrap{padding-top:max(28px,calc(env(safe-area-inset-top) + 10px));padding-bottom:max(40px,calc(env(safe-area-inset-bottom) + 16px))}
 </style>
 </head>
 <body class="g3d">
+<div id="venue"></div>
+<script>
+/* 3Dのカメラ(live.js の goal)と同じ計算で、会場の絵を置く。3Dに切り替わっても、ずれないように */
+function placeVenue(){
+  const W = innerWidth, H = innerHeight, ui = Math.min(2, Math.max(1, Math.min(H/820, W/1100))), side = W > 1000*ui;
+  const [name, w, h, x] = side ? ['wide', 2236, 860, 516] : W/H > .8 ? ['mid', 1920, 800, 960] : ['tall', 960, 1200, 480]; // x=絵の中での、カメラの正面の位置
+  const k = H/h, X = side ? Math.max(150*ui, (W/2 - 335*ui)/2) : W/2, s = document.getElementById('venue').style;
+  s.backgroundImage = `url(images/venue-${name}.jpg)`; s.backgroundSize = `${w*k}px ${H}px`; s.backgroundPosition = `${X - x*k}px 0`;
+}
+placeVenue(); addEventListener('resize', placeVenue);
+</script>
 
 <!-- ================= ホーム ================= -->
 <section id="home" class="screen active">
@@ -309,8 +355,9 @@ body:not(.g3d) #view3d{display:none}
       <h1 class="title">メンカラ<br>チェンジ!</h1>
       <p class="lead">暗いステージに次々と登場するアイドル。<br>衣装の色=メンカラに、ペンライトを合わせよう!</p>
       <div class="seg" id="modeSeg">
-        <button data-mode="easy" class="on">かんたん</button>
-        <button data-mode="normal">ふつう</button>
+        <button data-mode="easy" class="on">超かんたん</button>
+        <button data-mode="normal">かんたん</button>
+        <button data-mode="hard">ふつう</button>
       </div>
       <div class="seg-note" id="modeNote">メンバーの頭の上とペンライトに色名が表示されます</div>
       <button class="big-btn" id="startBtn">START</button>
@@ -318,22 +365,24 @@ body:not(.g3d) #view3d{display:none}
       <div class="card">
         <h3>遊びかた</h3>
         <ul>
-          <li>10人のメンバーが1人ずつ登場。衣装の色に合わせると次の人が来ます</li>
+          <li>22人のうち10人のメンバーが1人ずつ登場。衣装の色に合わせると次の人が来ます</li>
           <li><b>B</b>:次の色へ / <b>C</b>:前の色へ(全22色)</li>
+          <li class="touch-help">ゲーム中は画面の<b>右下</b>で次の色、<b>左下</b>で前の色にもできます</li>
           <li><b>A</b>を2回連続で押す:今の色をメモリー。<b>A</b>を1回押す:メモリーした色を呼び出し</li>
-          <li><b>A</b>を2秒長押し:消灯/点灯(点灯すると①REDから)</li>
-          <li>ゲーム中は左下の<b>カンペ</b>を押している間、色の順番が見られます(タイムは止まりません)</li>
+          <li><b>A</b>を2秒長押し:消灯/点灯(点灯すると1番の色から)</li>
+          <li>ゲーム中は左下の<b>カンペ</b>を押している間、色の順番が見られます(タイムは止まりません。「ふつう」では使えません)</li>
           <li>色を合わせたら<b>0.5秒キープ</b>でクリア</li>
           <li>キーボード:<span class="kbd">→</span> B / <span class="kbd">←</span> C / <span class="kbd">↑</span> A / <span class="kbd">Shift</span> カンペ / <span class="kbd">Space</span> 一時停止</li>
         </ul>
       </div>
       <div class="card">
-        <h3>発光色の順番</h3>
-        <div class="chips" id="chips"></div>
+        <h3>メンバーと発光色の順番</h3>
+        <p class="roster-note">メンバーを押すと、ペンライトがその子の色になります</p>
+        <div class="roster" id="roster"></div>
       </div>
     </div>
     <div class="practice">
-      <div class="practice-name" id="practiceName">① RED</div>
+      <div class="practice-name" id="practiceName"></div>
       <div class="pl" id="plHome"></div>
       <div class="practice-cap">ここで練習できます</div>
     </div>
@@ -365,6 +414,8 @@ body:not(.g3d) #view3d{display:none}
       <div class="kanpe-grid" id="kanpeGrid"></div>
     </div>
   </div>
+  <div class="tap c" data-k="C"></div>
+  <div class="tap b" data-k="B"></div>
   <button class="kanpe-btn" id="kanpeBtn">カンペ<small>押している間 表示</small></button>
   <div class="hud">
     <div class="count"><b id="hudNo">0</b> / 10</div>
@@ -384,11 +435,12 @@ body:not(.g3d) #view3d{display:none}
         <h3>操作方法</h3>
         <ul>
           <li><b>B</b>:次の色へ / <b>C</b>:前の色へ</li>
+          <li class="touch-help">画面の<b>右下</b>:次の色へ / <b>左下</b>:前の色へ</li>
           <li><b>A</b>を2回連続:今の色をメモリー / <b>A</b>を1回:メモリーした色を呼び出し</li>
-          <li><b>A</b>を2秒長押し:消灯/点灯(点灯すると①REDから)</li>
-          <li>左下の<b>カンペ</b>を押している間、色の順番を表示</li>
+          <li><b>A</b>を2秒長押し:消灯/点灯(点灯すると1番の色から)</li>
+          <li class="kp-help">左下の<b>カンペ</b>を押している間、色の順番を表示</li>
           <li>色を合わせたら<b>0.5秒キープ</b>でクリア</li>
-          <li>キーボード:<span class="kbd">→</span> B / <span class="kbd">←</span> C / <span class="kbd">↑</span> A / <span class="kbd">Shift</span> カンペ / <span class="kbd">Space</span> 一時停止・再開</li>
+          <li>キーボード:<span class="kbd">→</span> B / <span class="kbd">←</span> C / <span class="kbd">↑</span> A <span class="kp-help">/ <span class="kbd">Shift</span> カンペ </span>/ <span class="kbd">Space</span> 一時停止・再開</li>
         </ul>
       </div>
     </div>
@@ -409,7 +461,7 @@ body:not(.g3d) #view3d{display:none}
       <div class="best" id="rBest"></div>
       <div class="btns">
         <button class="big-btn" id="againBtn">もう一度</button>
-        <button class="sub-btn" id="homeBtn">ホームへ</button>
+        <button class="sub-btn" id="homeBtn">もどる</button>
       </div>
       <div class="stats">
         <div class="stat"><div class="k">平均</div><div class="v" id="rAvg">-</div></div>
@@ -421,31 +473,27 @@ body:not(.g3d) #view3d{display:none}
   </div>
 </section>
 
+<script src="data/members.js"></script>
 <script>
 /* ================= データ ================= */
-// ペンライトの発光順(1〜22)
-const COLORS = [
-  ['RED','#e70033'],['HOT PINK','#da1884'],['PINK','#f57eb6'],['PEACH','#f99fc9'],['LIGHT PINK','#f2d4d7'],
-  ['ORANGE','#fc4c02'],['MUSTARD','#ffcd00'],['MILK TEA','#d3bba8'],['DAYSY','#fdda24'],
-  ['YELLOW','#f7ea48'],['GREEN','#007749'],['BRIGHT GREEN','#00b140'],['LIGHT GREEN','#d0df00'],
-  ['MINT GREEN','#00c7b1'],['ROYAL BLUE','#0033a0'],['BLUE','#005eb8'],['SEA BLUE','#59cbe8'],
-  ['LIGHT BLUE','#b9d9eb'],['PURPLE','#582c83'],['LAVENDER','#a05eb5'],['LIGHT PURPLE','#c1a7e2'],['WHITE','#ffffff']
-].map(([n,h])=>({n,h}));
+// メンバーは data/members.js が持つ。全員、架空のアイドル。並び順=ペンライトの発光順(1〜22)
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c=>`&#${c.charCodeAt(0)};`);
+const MEMBERS = IDOLS.members.map((m,ci)=>({ ...m, ci }));
+const COLORS = MEMBERS.map(m=>({ n:m.color, h:m.code, who:m.name }));
 const N = COLORS.length;
-const numB = i => `<span class="no-b">${i+1}</span>`; // 色番号バッジ
 const MEMBERS_PER_GAME = 10;
+const numB = i => `<span class="no-b">${i+1}</span>`; // 色番号バッジ
 const HOLD_MS = 500; // 色を合わせてからキープする時間
-// 架空のメンバー
-const NAMES = ['春野 ひより','夏目 りん','秋月 こはる','冬木 まゆ','白波 なぎさ','桜庭 ゆめ','星乃 つむぎ','月島 ことね',
-  '水城 るな','花宮 えま','朝比奈 みお','七瀬 ひなた','小鳥遊 さき','天音 のあ','柚木 ちさと','結城 あんな'];
-const HAIRS = ['#2b1d16','#3b2619','#17121a','#5a3a22','#2a1d33','#6b4528'];
-const STYLES = ['long','twin','bob','pony','half'];
+// 2D表示の髪型は5種類。3Dの髪型を、近い形に置きかえる
+const STYLE2D = { wave:'long', semi:'long', hime:'long', shortbob:'bob', perm:'bob', high:'pony', topbun:'pony', bun:'pony', twinlow:'twin', odango:'twin' };
 
 const $ = id => document.getElementById(id);
 // 大きいモニターでは画面に合わせてステージ・ペンライト・文字を拡大する(1〜2倍)
 function fitUI(){
   const ui = Math.min(2, Math.max(1, Math.min(innerHeight/820, innerWidth/1100)));
   document.documentElement.style.setProperty('--ui', ui.toFixed(3));
+  /* ペンライトの拡大率。高さ820の画面で等倍。細長いスマホでは、メンバーにかからない太さまで */
+  document.documentElement.style.setProperty('--ps', Math.min(2, innerHeight/820, innerWidth/370).toFixed(3));
 }
 fitUI(); addEventListener('resize', fitUI);
 const rand = n => Math.floor(Math.random()*n);
@@ -594,6 +642,7 @@ class Penlight {
     if(!this.on || this.mem===null) return;
     this.idx = this.mem; this.render();
   }
+  set(i){ clearTimeout(this.tapTimer); this.taps = 0; this.on = true; this.idx = i; this.render(); } // 色を直接えらぶ(ホームのメンバー一覧から)
   releaseAll(){ Object.keys(this.held).forEach(k=>{ if(this.held[k]) this.up(k); }); }
 }
 
@@ -612,10 +661,10 @@ function mix(hex, amt){ // amt<0 暗く, amt>0 明るく
   return `rgb(${r},${g},${b})`;
 }
 function idolSVG(m){
-  const c=m.color.h, d=mix(c,-.38), l=mix(c,.4), w=mix(c,.78), hc=m.hair, skin='#ffe3d1', skinS='#f2c5ac';
+  const hd = mode==='hard', c = hd ? '#1d1a26' : m.color.h, d = hd ? HARD_C : mix(c,-.38), l = hd ? '#4a4458' : mix(c,.4), w = hd ? '#f1e8d6' : mix(c,.78), hc=m.hair, skin='#ffe3d1', skinS='#f2c5ac';
   const bow = (x,y,s=1)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0 L-13 -10 L-13 10Z M0 0 L13 -10 L13 10Z" fill="${c}" stroke="${d}" stroke-width="1.5" stroke-linejoin="round"/><circle r="3.6" fill="${d}"/></g>`;
   let back='', acc='';
-  switch(m.style){
+  switch(STYLE2D[m.style] || m.style){
     case 'long': back=`<path d="M58 92 Q56 38 100 38 Q144 38 142 92 L152 192 Q100 206 48 192 Z" fill="${hc}"/>`; acc=bow(128,54); break;
     case 'half': back=`<path d="M58 92 Q56 38 100 38 Q144 38 142 92 L148 176 Q100 188 52 176 Z" fill="${hc}"/>`; acc=bow(100,40,1.15); break;
     case 'twin': back=`<path d="M62 92 Q60 40 100 40 Q140 40 138 92 L138 124 L62 124Z" fill="${hc}"/>
@@ -665,17 +714,34 @@ function show(id){
 }
 let current = 'home';
 let mode = 'easy';
+const MODES = {
+  easy:  { n:'超かんたん', note:'メンバーの頭の上とペンライトに色名が表示されます' },
+  normal:{ n:'かんたん', note:'色名は表示されません。目で見て合わせよう' },
+  hard:  { n:'ふつう', note:'色のヒントもカンペもなし。名前だけがたより!' }
+};
+const HARD_C = '#e2c070'; // 「ふつう」(hard)の演出の色。メンカラのヒントにならないように、いつも同じ
 const bestKey = () => 'menkara_best_' + mode;
 function fmt(ms){ return (ms/1000).toFixed(2); }
 
 /* ================= ホーム ================= */
-$('chips').innerHTML = COLORS.map((c,i)=>`<div class="chip" style="--c:${c.h}"><i></i>${numB(i)}${c.n}</div>`).join('');
+/* メンバーの写真(3Dの人形を写したもの)。大きいので、画面を出してから読みこむ */
+const photosReady = new Promise(done=>{
+  const s = document.createElement('script'); s.src = 'data/photos.js?v=' + IDOLS.photoVersion;
+  s.onload = s.onerror = ()=>done(); document.head.appendChild(s);
+}).then(()=>{ for(const m of MEMBERS) m.src = (window.IDOL_PHOTOS || {})[m.id]; drawRoster(); });
+const faceHTML = m => m.src ? `<img class="face" src="${m.src}" alt="">` : '<i class="face"></i>';
+function drawRoster(){
+  $('roster').innerHTML = MEMBERS.map(m=>`<button class="mem" data-ci="${m.ci}" style="--c:${m.code};--t:${textOn(m.code)}">${faceHTML(m)}<div><span>${esc(m.name)}</span><small>${numB(m.ci)} ${esc(m.color)}</small></div></button>`).join('');
+  markRoster(plHome);
+}
+function markRoster(p){ document.querySelectorAll('#roster .mem').forEach(e=>e.classList.toggle('now', p.on && +e.dataset.ci===p.idx)); }
+$('roster').addEventListener('click', e=>{ const b = e.target.closest('.mem'); if(!b) return; initAudio(); sfx.click(); plHome.set(+b.dataset.ci); });
 function buildKanpe(id){
-  $(id).innerHTML = COLORS.map((c,i)=>`<div class="kp" style="--c:${c.h}">${numB(i)}<i></i>${c.n}</div>`).join('');
+  $(id).innerHTML = COLORS.map((c,i)=>`<div class="kp" style="--c:${c.h}">${numB(i)}<i></i><span>${esc(c.who)}<small>${esc(c.n)}</small></span></div>`).join('');
   return [...$(id).children];
 }
 function markItems(items, p){ items.forEach((el,i)=>el.classList.toggle('now', p.on && i===p.idx)); }
-const kpHomeItems = buildKanpe('kanpeGridHome');
+const kpHomeItems = buildKanpe('kanpeGridHome'), kpItems = buildKanpe('kanpeGrid');
 let homeKanpeOn = false;
 function homeKanpe(on){
   if(on && current!=='home') return;
@@ -685,25 +751,27 @@ function homeKanpe(on){
 }
 const plHome = new Penlight($('plHome'), { onChange: p => {
   if(homeKanpeOn) markItems(kpHomeItems, p);
-  $('practiceName').innerHTML = p.on ? `${numB(p.idx)} ${COLORS[p.idx].n}` : '消灯中';
+  markRoster(p);
+  $('practiceName').innerHTML = p.on ? `${numB(p.idx)} ${esc(COLORS[p.idx].n)}` : '消灯中';
 }});
 function refreshBest(){
   const b = store.get(bestKey());
-  $('bestHome').innerHTML = b ? `ベストタイム(${mode==='easy'?'かんたん':'ふつう'}):<b>${fmt(+b)}秒</b>` : '';
+  $('bestHome').innerHTML = b ? `ベストタイム(${MODES[mode].n}):<b>${fmt(+b)}秒</b>` : '';
 }
 $('modeSeg').addEventListener('click', e=>{
   const b = e.target.closest('button'); if(!b) return;
   mode = b.dataset.mode;
   $('modeSeg').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b));
-  $('modeNote').textContent = mode==='easy' ? 'メンバーの頭の上とペンライトに色名が表示されます' : '色名は表示されません。目で見て合わせよう';
+  $('modeNote').textContent = MODES[mode].note;
   refreshBest();
 });
-refreshBest();
+
+drawRoster(); refreshBest();
 
 /* ================= ゲーム ================= */
 let live3d = null; // 3Dの会場(live.js)。読み込めた時だけ入る
 let kanpeOn = false;
-const G = { id:0, kanpe:0, running:false, phase:'idle', no:0, members:[], used:new Set(), target:-1,
+const G = { id:0, kanpe:0, running:false, phase:'idle', no:0, members:[], left:[], order:[], cur:null, target:-1,
   appearAt:0, done:0, presses:0, optimal:0, times:[], matchSince:null, matchTimer:null, raf:0 };
 
 const plGame = new Penlight($('plGame'), {
@@ -714,7 +782,7 @@ function updatePlLabel(p){
   let lb = $('plLabel');
   if(!lb){ lb = document.createElement('div'); lb.id='plLabel'; lb.className='pl-label'; p.root.querySelector('.pl-handle').appendChild(lb); }
   if(kanpeOn) markKanpe();
-  $('plLabel').innerHTML = p.on ? `${numB(p.idx)}<span>${COLORS[p.idx].n}</span>` : '消灯中';
+  $('plLabel').innerHTML = p.on ? `${numB(p.idx)}<span>${esc(COLORS[p.idx].n)}</span>` : '消灯中';
 }
 
 // 観客
@@ -724,7 +792,7 @@ $('audience').innerHTML = Array.from({length:FANS},(_,i)=>
 const sticks = [...document.querySelectorAll('#audience .stick')];
 function audienceRandom(){ sticks.forEach(s=>{ clearTimeout(s.tm); s.ci = rand(N); s.style.setProperty('--c', COLORS[s.ci].h); }); }
 // 客席も同じペンライト。となりの色へ1つずつ押して、目当ての色まで進める
-function audienceTo(hex){ const to = COLORS.findIndex(c=>c.h===hex); sticks.forEach(s=>{ clearTimeout(s.tm); if(s.ci===undefined) s.ci = rand(N); const dir = (to - s.ci + N) % N <= N/2 ? 1 : -1, sp = 110 + rand(90);
+function audienceTo(hex){ const even = shuffle(sticks.map((_,i)=>i%N)); sticks.forEach((s,i)=>{ const to = hex ? COLORS.findIndex(c=>c.h===hex) : even[i]; clearTimeout(s.tm); if(s.ci===undefined) s.ci = rand(N); const dir = (to - s.ci + N) % N <= N/2 ? 1 : -1, sp = 110 + rand(90);
   const push = ()=>{ if(s.ci===to) return; s.ci = (s.ci + dir + N) % N; s.style.setProperty('--c', COLORS[s.ci].h); s.tm = setTimeout(push, sp); }; s.tm = setTimeout(push, 200 + Math.min(1500, -Math.log(1-Math.random())*400)); }); }
 
 // 一時停止に対応したタイマー
@@ -747,9 +815,10 @@ function startGame(){
   startWait = false; $('startBtn').textContent = 'START';
   G.id++; cancelAnimationFrame(G.raf); clearTimers(); closeMenu(); bgm.stop();
   kanpe(false); $('overlay').classList.remove('end');
-  Object.assign(G, { kanpe:0, paused:false, running:false, phase:'idle', no:0, used:new Set(), target:-1, done:0, presses:0, optimal:0, times:[], matchSince:null });
-  G.members = shuffle(NAMES).slice(0, MEMBERS_PER_GAME).map(name=>({ name, hair:HAIRS[rand(HAIRS.length)], style:STYLES[rand(STYLES.length)] }));
-  $('game').classList.toggle('easy', mode==='easy');
+  Object.assign(G, { kanpe:0, paused:false, running:false, phase:'idle', no:0, order:[], cur:null, target:-1, done:0, presses:0, optimal:0, times:[], matchSince:null });
+  G.members = shuffle(MEMBERS).slice(0, MEMBERS_PER_GAME).map((m,i)=>({ ...m, i, color:COLORS[m.ci] }));
+  G.left = G.members.slice(); // まだ登場していないメンバー
+  $('game').classList.toggle('easy', mode==='easy'); $('game').classList.toggle('hard', mode==='hard');
   plGame.reset(); plGame.enabled = true; // カウントダウン中も操作OK
   $('member').className = 'member'; $('member').innerHTML = '';
   $('spot').classList.remove('on'); $('floorLight').classList.remove('on');
@@ -757,7 +826,7 @@ function startGame(){
   $('hudNo').textContent = '0'; $('hudWho').textContent = 'まもなく開演'; $('hudCname').textContent = ''; $('hudTime').textContent = '0.00';
   $('nice').textContent = ''; $('ctag').className = 'ctag';
   audienceRandom();
-  if(live3d){ live3d.prepare(G.members); live3d.names(G.members.map(m=>m.name)); }
+  if(live3d){ live3d.prepare(G.members, mode==='hard'); live3d.names(G.members.map(m=>m.name)); }
   show('game');
   const seq = ['3','2','1','START!'];
   bgm.cue('game', 300 + 3*650);
@@ -770,34 +839,32 @@ function startGame(){
 }
 
 function nextMember(){
-  if(G.no >= MEMBERS_PER_GAME){ finish(); return; }
-  const m = G.members[G.no];
-  // メンカラは重複なし & 今のペンライトの色以外
-  const usedHex = new Set([...G.used].map(i=>COLORS[i].h));
-  const pool = [...Array(N).keys()].filter(i=>!usedHex.has(COLORS[i].h) && !(plGame.on && COLORS[i].h===COLORS[plGame.idx].h));
-  m.ci = pool[rand(pool.length)]; m.color = COLORS[m.ci];
-  G.used.add(m.ci); G.target = m.ci; G.no++;
+  if(!G.left.length){ finish(); return; }
+  // 全員が1回ずつ登場する。なるべく、今のペンライトとちがう色の人から選ぶ
+  const m = G.cur = G.left.find(x=>!plGame.on || x.ci!==plGame.idx) || G.left[0];
+  G.left.splice(G.left.indexOf(m), 1); G.order.push(m);
+  G.target = m.ci; G.no++;
   // 最短手数(B/Cのみ)
   const from = plGame.on ? plGame.idx : 0, dist = (m.ci - from + N) % N;
   G.optimal += Math.min(dist, N - dist) + (plGame.on ? 0 : 1);
 
-  const el = $('member');
-  el.style.setProperty('--glow', mix(m.color.h, 0) );
+  const el = $('member'), hard = mode==='hard', show = hard ? HARD_C : m.color.h; // show=演出に使う色
+  el.style.setProperty('--glow', show);
   el.innerHTML = idolSVG(m);
   el.className = 'member'; void el.offsetWidth; el.className = 'member enter';
   later(()=>{ if(el.classList.contains('enter')) el.className='member enter idle'; }, 500);
   $('spot').classList.add('on'); $('floorLight').classList.add('on');
-  $('gameBg').style.setProperty('--mc', m.color.h);
-  audienceTo(m.color.h);
+  $('gameBg').style.setProperty('--mc', show);
+  audienceTo(hard ? null : m.color.h);
   $('hudNo').textContent = G.no;
   $('hudWho').textContent = m.name;
   $('hudCname').textContent = '';
   $('ctag').style.setProperty('--c', m.color.h);
   $('ctag').style.setProperty('--t', textOn(m.color.h));
-  $('ctag').innerHTML = `<span>${m.color.n}</span>`;
+  $('ctag').innerHTML = hard ? '' : `<span>${esc(m.color.n)}</span>`;
   $('ctag').className = 'ctag show';
   $('nice').textContent = '';
-  if(live3d) live3d.enter(G.no-1, m.color.h);
+  if(live3d) live3d.enter(m.i, m.color.h);
   G.appearAt = performance.now(); G.matchSince = null;
   G.phase = 'waiting';
   checkMatch();
@@ -817,14 +884,15 @@ function checkMatch(){
 
 function cleared(){
   G.phase = 'cleared';
-  const m = G.members[G.no-1];
+  const m = G.cur;
   const t = G.matchSince - G.appearAt;
   m.time = t; G.times.push(t); G.done += t;
   sfx.chime();
   const el = $('member'); el.className = 'member happy';
-  $('nice').style.setProperty('--c', m.color.h);
+  const show = mode==='hard' ? HARD_C : m.color.h;
+  $('nice').style.setProperty('--c', show);
   $('nice').textContent = t < 1500 ? 'はやい!' : t < 3000 ? 'ナイス!' : 'OK!';
-  sparks(m.color.h);
+  sparks(show);
   if(live3d) live3d.clear(m.color.h);
   later(()=>{ el.className = 'member exit'; $('ctag').className = 'ctag'; $('spot').classList.remove('on'); $('floorLight').classList.remove('on'); $('nice').textContent=''; if(live3d) live3d.exit(); }, 650);
   later(nextMember, 1150);
@@ -867,7 +935,7 @@ function showResult(){
   const total = G.done, avg = total / G.times.length, fast = Math.min(...G.times);
   const [rank, rc, sub] = avg <= 1500 ? ['S','#ffc929','神オタク!'] : avg <= 2500 ? ['A','#ff4fa3','ベテランの早替え']
                         : avg <= 4000 ? ['B','#1fc6ff','いい感じ!'] : ['C','#4dff3d','次はもっと速く!'];
-  $('rRank').textContent = rank; $('rRank').style.setProperty('--rc', rc); $('rRankSub').textContent = sub + (mode==='easy'?'(かんたん)':'(ふつう)');
+  $('rRank').textContent = rank; $('rRank').style.setProperty('--rc', rc); $('rRankSub').textContent = sub + `(${MODES[mode].n})`;
   $('rTotal').textContent = fmt(total);
   $('rAvg').textContent = fmt(avg) + 's'; $('rFast').textContent = fmt(fast) + 's';
   $('rPress').textContent = `${G.presses}/${G.optimal}`;
@@ -876,10 +944,10 @@ function showResult(){
   if(isNew) store.set(bestKey(), String(total));
   $('rNew').classList.toggle('show', isNew);
   $('rBest').innerHTML = !isNew && prev ? `ベストタイム:<b>${fmt(+prev)}秒</b>` : '';
-  $('rList').innerHTML = G.members.map((m,i)=>`
+  $('rList').innerHTML = G.order.map((m,i)=>`
     <div class="row ${m.time===fast?'fast':''}" style="--c:${m.color.h}">
-      <span class="no">${i+1}</span><span class="dot"></span>
-      <span class="nm">${m.name}<span class="cn">${numB(m.ci)} ${m.color.n}</span></span>
+      <span class="no">${i+1}</span>${faceHTML(m)}
+      <span class="nm">${esc(m.name)}<span class="cn">${numB(m.ci)} ${esc(m.color.n)}</span></span>
       <span class="tm">${fmt(m.time)}s</span>
     </div>`).join('');
   refreshBest();
@@ -887,12 +955,14 @@ function showResult(){
   $('result').querySelector('.wrap').scrollTop = 0;
 }
 
-function goHome(){
-  kanpe(false);
+function stopGame(){
+  kanpe(false); startWait = false; $('startBtn').textContent = 'START';
   G.id++; G.running = false; G.phase = 'idle'; cancelAnimationFrame(G.raf); clearTimers(); closeMenu();
   plGame.enabled = false; plGame.releaseAll(); $('overlay').innerHTML = '';
-  refreshBest(); show('home'); bgm.play('home');
-  if(live3d) live3d.home();
+}
+function goHome(){
+  stopGame(); refreshBest(); show('home'); bgm.play('home');
+  if(live3d) live3d.home(MEMBERS);
 }
 
 $('startBtn').addEventListener('click', startGame);
@@ -904,10 +974,9 @@ $('retryBtn').addEventListener('click', startGame);
 $('exitBtn').addEventListener('click', goHome);
 
 /* ================= カンペ ================= */
-const kpItems = buildKanpe('kanpeGrid');
 function markKanpe(){ markItems(kpItems, plGame); }
 function kanpe(on){
-  if(on && (current!=='game' || G.paused)) return;
+  if(on && (current!=='game' || G.paused || mode==='hard')) return;
   if(on && !kanpeOn && G.running) G.kanpe++;
   kanpeOn = on;
   markKanpe();
@@ -920,6 +989,13 @@ function kanpe(on){
   b.addEventListener('pointerdown', e=>{ e.preventDefault(); try{ b.setPointerCapture(e.pointerId); }catch(_){} kanpe(true); });
   ['pointerup','pointercancel','lostpointercapture'].forEach(t=>b.addEventListener(t, ()=>kanpe(false)));
 })();
+
+/* ================= 画面の左下・右下(スマホ) ================= */
+document.querySelectorAll('.tap').forEach(z=>{
+  const k = z.dataset.k; z.addEventListener('contextmenu', e=>e.preventDefault());
+  z.addEventListener('pointerdown', e=>{ e.preventDefault(); try{ z.setPointerCapture(e.pointerId); }catch(_){} plGame.down(k); });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(t=>z.addEventListener(t, ()=>plGame.up(k)));
+});
 
 /* ================= 一時停止 ================= */
 function pauseGame(){
@@ -969,6 +1045,23 @@ window.addEventListener('keyup', e=>{
   const k = KEYMAP[e.code]; const p = activePl();
   if(!k || !p) return; e.preventDefault(); p.up(k);
 });
+/* ================= 全画面とダウンロード ================= */
+/* スマホで、ブラウザの上の帯を隠して全画面にする。押したときにしか始められない決まりなので、画面を押したときに頼む。
+   iPhone の Safari は対応していないことがある。そのときは何も起きない(ホーム画面に追加すれば全画面になる) */
+(()=>{
+  const page = document.documentElement;
+  if(/\bLine\/|FBAN|FBAV|Instagram|Twitter|; wv\)/i.test(navigator.userAgent)) return; // アプリの中で開いた画面では、表示が乱れることがあるので使わない
+  if(!page.requestFullscreen || !matchMedia('(pointer:coarse)').matches) return;
+  addEventListener('click', e=>{
+    if(document.fullscreenElement || matchMedia('(display-mode:fullscreen)').matches) return;
+    if(e.target.closest('a') || (current==='game' && !G.paused && G.running)) return; // 遊んでいる間は、じゃまをしない
+    page.requestFullscreen({ navigationUI:'hide' }).catch(()=>{});
+  });
+})();
+/* ブラウザのメニューからダウンロード(ホーム画面に追加)できるようにする。画面には何も出さない */
+if('serviceWorker' in navigator && isSecureContext && location.protocol!=='file:'){
+  navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(e=>console.warn('ダウンロードの準備ができませんでした', e));
+}
 // ダブルタップズーム防止(iOS)
 document.addEventListener('dblclick', e=>e.preventDefault(), {passive:false});
 </script>
@@ -984,32 +1077,26 @@ const wait3d = setTimeout(()=>no3d('読み込みに時間がかかっていま�
 try{
   const THREE = await import('three'), { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
   const L = Live(THREE, { RoomEnvironment }), el = L.renderer.domElement; clearTimeout(wait3d); // ここまで来れば3Dは使える
-  document.body.prepend(el);
-  let last = performance.now(), slow = 0, tier = 0;
-  const ratio = () => Math.min(devicePixelRatio, 2) * [1, .75, .55, .42][tier];
+  $('venue').after(el); // 絵の手前に3Dを重ねる
+  let last = performance.now(), slow = 0, fast = 0, tier = 0, upAt = 0, tries = 0;
+  const ratio = () => Math.max(tier<3 ? .75 : .5, Math.min(devicePixelRatio, 2) * [1, .85, .7, .5][tier]);
   L.renderer.setPixelRatio(ratio());
   const st = { get paused(){ return current==='game' && !!G.paused; }, get screen(){ return current; }, get pl(){ return current==='game' ? plGame : plHome; }, get easy(){ return mode==='easy'; }, get beat(){ return bgm.beat; }, get bpm(){ return bgm.bpm; }, get live(){ return current==='game' && (G.phase==='cleared' || G.phase==='done'); } };
   const loop = () => {
     const n = performance.now(), raw = n - last; last = n;
     const busy = L.frame(Math.min(.05, raw/1000), st);
-    /* 重い時は画質を下げて、なめらかさを優先する */
-    if(!document.hidden && !busy && raw < 400){ slow = raw > 23 ? slow+1 : Math.max(0, slow-2); if(slow > 45 && tier < 3){ tier++; slow = -30; L.renderer.setPixelRatio(ratio()); } }
+    /* 重い時は画質を下げる。ただし顔が見えなくならないように、いちばん下の段はとても重い時だけ使う。
+       軽い状態が続いたら元の画質へ戻す。戻してすぐまた重くなることが3回あったら、もう戻さない */
+    if(!document.hidden && !busy && raw < 400){ slow = raw > (tier<2 ? 23 : 40) ? slow+1 : Math.max(0, slow-2); fast = raw < 20 ? fast+1 : Math.max(0, fast-5);
+      if(slow > 45 && tier < 3){ tier++; slow = -30; fast = 0; if(n - upAt < 8000) tries++; L.renderer.setPixelRatio(ratio()); }
+      else if(fast > 240 && tier > 0 && tries < 3){ tier--; slow = -30; fast = 0; upAt = n; L.renderer.setPixelRatio(ratio()); } }
     /* 公演の途中では切り替えない */
-    if(!live3d && L.ready && current!=='game'){ L.warm(); live3d = L; clearTimeout(wait3d); document.body.classList.add('g3d'); if(current==='home') L.home(); if(startWait) startGame(); }
+    if(!live3d && L.ready && current!=='game'){ L.warm(); live3d = L; clearTimeout(wait3d); document.body.classList.add('g3d', 'live'); L.title(); L.home(MEMBERS, true); if(startWait) startGame(); }
   };
   window.LIVE = L; window.LIVEST = st;
   el.addEventListener('webglcontextlost', ()=>{ L.renderer.setAnimationLoop(null); live3d = null; no3d('描画が止まりました'); });
   if(!window.TEST) L.renderer.setAnimationLoop(loop);
 }catch(e){ no3d(e); }
-</script>
-<script>
-/* 全画面とダウンロード（画面には何も出さない）。スマホで、最初に画面を押したときと、始めるボタンを押したときに全画面にする。
-   LINE などのアプリの中で開いた画面では、表示が乱れることがあるので使わない。iPhone の Safari は対応していないことがある */
-if (!/\bLine\/|FBAN|FBAV|Instagram|Twitter|; wv\)/i.test(navigator.userAgent) && document.documentElement.requestFullscreen && matchMedia('(pointer:coarse)').matches) {
-  let first = true;
-  addEventListener('click', e => { if (document.fullscreenElement || matchMedia('(display-mode:fullscreen)').matches || !first && !e.target.closest?.('#startBtn,#retryBtn,#resumeBtn')) return; first = false; document.documentElement.requestFullscreen({ navigationUI:'hide' }).catch(() => {}); }, true);
-}
-if ('serviceWorker' in navigator && isSecureContext && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(e => console.warn('ダウンロードの準備ができませんでした', e));
 </script>
 </body>
 </html>

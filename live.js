@@ -2,16 +2,20 @@
    Live ― 3Dのライブ会場（素材ファイル不要）
    ゲームの進行は index.html 側が持ち、ここは見た目だけを受け持つ。
    const L = Live(THREE, { RoomEnvironment });
-   L.prepare(members)  次の公演のメンバーを用意する
+   L.prepare(members, hard)  次の公演のメンバーを用意する。hard=衣装も客席もメンカラにしない(画面では「ふつう」)
    L.enter(i, hex)     i番目のメンバーが、hexの衣装でステージに飛び出す
    L.clear() / L.exit()  色が合って喜ぶ / ステージの下へ戻る
    L.finale()          全員がステージに並ぶ
+   L.title()           3Dに切り替わる最初の1回だけ呼ぶ。出しておいた絵と同じ客席から始める
+   L.home(members, soft) ホーム。何秒かごとに次のメンバーへかわる。soft=客席の色を、いまの色からだんだん変える
    ===================================================================== */
 window.Live = function (THREE, lib) {
 'use strict';
 const { RoomEnvironment } = lib;
 const WHITE = '#ffffff', PI = Math.PI, TAU = PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-const V3 = (x, y, z) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + Math.random() * (b - a), damp = (dt, k) => 1 - Math.exp(-dt * k);
+/* 最初のタイトル画面だけは、いつも同じ客席にする。3Dができるまで出しておく絵(images/venue-*.jpg)と、ぴったり重なるように */
+let dice = 7; const sameDice = () => (dice = dice * 16807 % 2147483647) / 2147483647; let random = sameDice;
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + random() * (b - a), damp = (dt, k) => 1 - Math.exp(-dt * k);
 const FONT = '"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif', BEAT = 2.1;
 const coarse = matchMedia('(pointer:coarse)').matches;
 
@@ -91,10 +95,10 @@ const reachTo = (p, l, dy, tilt) => { const c = p.D.sc; return people.reach(p, -
 /* 客席のペンライト。手元のものと同じ操作でしか色が変わらない(B=1つ次へ、C=1つ前へ、A=覚えた色へ)。
    だから途中の色は必ず順番に通る。気づく早さと押す早さは1人ずつちがい、押しすぎて戻る人や、遠回りする人もいる */
 const fans = [], fanC = [];
-const addFan = set => { const N = PAL.length, f = { i:Math.floor(Math.random() * N), to:0, dir:1, over:0, mem:Math.floor(Math.random() * N), sp:rnd(.11, .2), t:Infinity, set }; fans.push(f); set(PAL[f.i]); return f; };
+const addFan = set => { const N = PAL.length, f = { i:Math.floor(random() * N), to:0, dir:1, over:0, mem:Math.floor(random() * N), sp:rnd(.11, .2), t:Infinity, set }; fans.push(f); set(PAL[f.i]); return f; };
 const fanTo = (f, i, now) => {
   f.to = i; f.t = Infinity; f.over = 0; if (now) { f.i = i; f.set(PAL[i]); return; } if (f.i === i) return;
-  const N = PAL.length, d = (i - f.i + N) % N; f.dir = d <= N / 2 ? 1 : -1; if (Math.abs(d - N / 2) < 4 && Math.random() < .25) f.dir *= -1; f.over = Math.random() < .1 ? 1 : 0; f.t = T + .2 + Math.min(1.5, -Math.log(1 - Math.random()) * .4);
+  const N = PAL.length, d = (i - f.i + N) % N; f.dir = d <= N / 2 ? 1 : -1; if (Math.abs(d - N / 2) < N / 6 && random() < .25) f.dir *= -1; f.over = random() < .1 ? 1 : 0; f.t = T + .2 + Math.min(1.5, -Math.log(1 - random()) * .4);
 };
 const stepFans = () => {
   const N = PAL.length;
@@ -148,8 +152,8 @@ const lit = (m, dim) => { const f = m.onBeforeCompile; m.onBeforeCompile = (sh, 
     const sets = new Map(), put = [], used = new Set(), add = (key, g, piv, e) => { if (!sets.has(key)) sets.set(key, { g, piv, l:[] }); sets.get(key).l.push(e); };
     list.forEach(s => { const [x, y, z, k] = s, sec = Math.floor((Math.atan2(x, CZ - z) + PI) / TAU * SEC), rr = Math.hypot(x, z - CZ), lod = k < 1 || rr > 8.2 ? 2 : rr > 5.5 ? 1 : 0;
       /* 区画ごとに使う頭と体を16種類ずつ選び(16×16=256通り)、同じ組み合わせは二度と使わない。近くでは頭だけ・体だけの重なりも避ける */
-      const by = put.filter(e => Math.abs(e.x - x) < 2 && Math.hypot(e.x - x, e.y - y, e.z - z) < 2); let h, b, t = 0; do { const w = t < 120 ? 16 : NV; h = (sec * 7 + Math.floor(Math.random() * w)) % NV; b = (sec * 11 + Math.floor(Math.random() * w)) % NV; t++; } while (t < 600 && (used.has(h * 99 + b) || (t < 60 && by.some(e => e.h === h || e.b === b)))); if (used.has(h * 99 + b)) dup.n++; used.add(h * 99 + b); put.push({ x, y, z, h, b }); if (put.length > 320) put.shift();
-      const H = kinds[h], K = kinds[b], pick = a => a[Math.floor(Math.random() * a.length)], sk = pick(SKINS), hr = pick(HAIRS2), hue = rnd(-PI, PI); s.ph = Math.random() < .12 ? rnd(.8, 1.5) : rnd(-.45, .45); s.e = .35 + .75 * Math.pow(Math.random(), .8); o.position.set(x, y - (k < 1 ? .02 : 0), z); o.rotation.y = Math.atan2(-x, CZ - z) + rnd(-.12, .12); o.scale.setScalar(rnd(.94, 1.05)); o.updateMatrix(); const m0 = o.matrix.clone(), m1 = m0.clone().multiply(new THREE.Matrix4().makeTranslation(K.neck.x, K.neck.y, K.neck.z));
+      const by = put.filter(e => Math.abs(e.x - x) < 2 && Math.hypot(e.x - x, e.y - y, e.z - z) < 2); let h, b, t = 0; do { const w = t < 120 ? 16 : NV; h = (sec * 7 + Math.floor(random() * w)) % NV; b = (sec * 11 + Math.floor(random() * w)) % NV; t++; } while (t < 600 && (used.has(h * 99 + b) || (t < 60 && by.some(e => e.h === h || e.b === b)))); if (used.has(h * 99 + b)) dup.n++; used.add(h * 99 + b); put.push({ x, y, z, h, b }); if (put.length > 320) put.shift();
+      const H = kinds[h], K = kinds[b], pick = a => a[Math.floor(random() * a.length)], sk = pick(SKINS), hr = pick(HAIRS2), hue = rnd(-PI, PI); s.ph = random() < .12 ? rnd(.8, 1.5) : rnd(-.45, .45); s.e = .35 + .75 * Math.pow(random(), .8); o.position.set(x, y - (k < 1 ? .02 : 0), z); o.rotation.y = Math.atan2(-x, CZ - z) + rnd(-.12, .12); o.scale.setScalar(rnd(.94, 1.05)); o.updateMatrix(); const m0 = o.matrix.clone(), m1 = m0.clone().multiply(new THREE.Matrix4().makeTranslation(K.neck.x, K.neck.y, K.neck.z));
       { const q = K.hand.clone().applyMatrix4(m0), v = K.piv.clone().applyMatrix4(m0); s.piv = v.toArray(); s.off = q.sub(v).toArray(); for (const [n, h] of [['o1', K.h1], ['o2', K.h2]]) s[n] = h.clone().transformDirection(m0).multiplyScalar(h.length() * o.scale.x).toArray(); s.fwd = V3(0, 0, 1).applyQuaternion(o.quaternion).toArray(); }
       const e = (m, S) => ({ m, ph:s.ph, e:s.e, sk:sk.map((c, i) => c / S.skin[i]), hr:hr.map((c, i) => c / S.hair[i]), hue }); add(sec + 'h' + h + '/' + lod, H.geos[Math.min(lod, H.geos.length - 1)].head, V3(), e(m1, H)); add(sec + 'b' + b + '/' + lod, K.geos[Math.min(lod, K.geos.length - 1)].body, K.piv, e(m0, K)); });
     sets.forEach(({ g, piv, l }) => { const q = geoOf(g.attributes, g.index), A = (n, z, f) => q.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(l.flatMap(f)), z)); A('aB1', 2, e => [e.ph, e.e]); A('aSk', 3, e => e.sk); A('aHr', 3, e => e.hr); A('aHue', 1, e => [e.hue]); const m = new THREE.InstancedMesh(q, bakeMat, l.length); l.forEach((e, i) => m.setMatrixAt(i, e.m)); m.computeBoundingSphere(); m.boundingSphere.radius += .3; to.add(m); });
@@ -181,7 +185,6 @@ const o3 = new THREE.Object3D(); function stepConf(dt) { let on = 0; bits.forEac
 
 /* ================= 人 ================= */
 let T = 0; // 音楽の時計(秒)。一時停止で止まる
-const STYLE = { long:'long', twin:'twin', bob:'bob', pony:'high', half:'half' };
 const micG = new THREE.Group(); { const m = new THREE.Mesh(new THREE.CylinderGeometry(.0125, .0095, .15, 20).rotateX(PI / 2), std(0x23222b, { roughness:.35 })), h = new THREE.Mesh(new THREE.SphereGeometry(.024, 20, 14).translate(0, 0, .092), std(0x8d8c98, { roughness:.45, metalness:.7 })), r = new THREE.Mesh(new THREE.CylinderGeometry(.0165, .0165, .012, 20).rotateX(PI / 2).translate(0, 0, .07), std(0xd8d8e0, { roughness:.3, metalness:.6 })); m.position.z = .01; micG.add(m, h, r); }
 const DOWN = V3(0, -1, 0), tv0 = V3(), tv1 = V3(), tv2 = V3(), tv3 = V3(), tv4 = V3(), tq0 = new THREE.Quaternion(), tq1 = new THREE.Quaternion(), tq2 = new THREE.Quaternion(), te = new THREE.Euler();
 /* 曲に合わせた動き。k=振り付けの種類 */
@@ -201,16 +204,28 @@ function dance(b, t, p) {
   /* 右手はマイクを口元へ */
   set(-1, V(-.075, my - .115, (D.R + .055) / c), V3(.72, .12, .55), V3(.28, .82, -.42), V3(-.8, -1, -.1));
   /* 左手は振り付け */
-  const A = [ [V(.34 + .1 * sw, .42, .12), V3(.25 * sw, 1, .1), V3(0, 0, 1)], [V(lerp(.2, .42, up), lerp(-.02, .2, up), lerp(.24, .36, up)), V3(.35, .3, 1), V3(0, 1, 0)], [V(.4, -.05 + .2 * up, .1), V3(1, .35, .3), V3(0, .3, 1)], [V(.12 + .16 * up, .02 + .1 * up, .3), V3(-.4 + up, .8, .4), V3(0, 0, 1)] ][k];
-  const hw = lerp(Math.sin(ph * 2), 1.25 * sw, wave), H = [V(.27 + .09 * hw, .5, .06), V3(.24 * hw, 1, .08), V3(0, 0, 1)]; const m = i => A[i].clone().lerp(H[i], sm(0, 1, Math.max(hap, fly, wave)));
+  /* [手の位置, 指の向き, 親指の向き]。手のひらをお客さんに向ける */
+  const A = [ [V(.37 + .06 * sw, .38, .12), V3(.3 * sw + .1, 1, .05), V3(-1, 0, 0)], [V(lerp(.27, .4, up), lerp(.04, .24, up), lerp(.24, .3, up)), V3(.25, 1, .1), V3(-1, .2, 0)], [V(.42, .06 + .16 * up, .14), V3(.6, .9, .1), V3(-.9, .6, 0)], [V(.24 + .12 * up, .06 + .1 * up, .28), V3(-.15 + .4 * up, 1, .1), V3(-1, 0, 0)] ][k];
+  const hw = lerp(Math.sin(ph * 2), 1.25 * sw, wave), H = [V(.35 + .06 * hw, .44, .1), V3(.3 * hw + .08, 1, .05), V3(-1, 0, 0)]; const m = i => A[i].clone().lerp(H[i], sm(0, 1, Math.max(hap, fly, wave)));
   set(1, m(0), m(1), m(2), V3(1, -.7, -.2));
 }
+/* hard(画面では「ふつう」)では、衣装は全員おそろい(people.js の wear) */
+const GOLD = '#e2c070'; let hard = false;
+const FACE = { eye:'big', lash:true, brow:.03 };
 function makeIdol(m, i) {
-  const p = people.spawn({ type:'idol', lazy:true, tweak:s => { s.hair.style = STYLE[m.style] || 'long'; const c = parseInt(m.hair.slice(1), 16); s.hair.c = c; s.face = Object.assign(s.face, { eye:'big', lash:true, mouth:i % 3 ? 'open' : 'smile', brow:.03 }); s.mask = null; s.glasses = null; delete s.clip; s.acc = { hold:1 }; s.pose = 'hang'; } });
-  p.mc = people.tint(p); p.k = i % 4; p.act = dance; p.st = 'wait'; p.look = 0; const mic = micG.clone(); mic.position.set(.021 * p.D.sc * .92, -.083 * p.D.sc * .92, 0); p.bones[10].add(mic); p.object.position.set(0, -3 - i * .4, CZ); arena.add(p.object); return p;
+  const p = people.spawn({ type:'idol', lazy:true, tweak:s => { s.hair.style = m.style; s.hair.c = parseInt(m.hair.slice(1), 16); s.face = Object.assign(s.face, FACE, { eye:m.eye || 'big', mouth:m.mouth || 'open' }); s.mask = null; s.glasses = null; delete s.clip; s.acc = { hold:1 }; s.pose = 'hang'; s.hand = 'open'; } });
+  p.mc = people.tint(p); p.k = i % 4; p.act = dance; p.look = 0; const mic = p.mic = micG.clone(); mic.position.set(.021 * p.D.sc * .92, -.083 * p.D.sc * .92, 0); p.bones[10].add(mic); p.name = m.name; hide(p, i); arena.add(p.object); return p;
 }
+/* 出番が来るまで、ステージの下で待つ */
+function hide(p, i = 0) { p.st = 'wait'; p.s = p.hap = p.fly = p.wave = p.sq = 0; p.object.position.set(0, -3 - i * .4, CZ); p.object.rotation.y = 0; }
 let cast = [], now = null, guest = null;
-const drop = l => l.forEach(p => people.remove(p));
+/* メンバーの人形。必要になった時に作り、しばらく出番のない人形は片づける(22人ぶん持つと重いため) */
+const troupe = new Map();
+function gather(members) {
+  const ids = new Set(members.map(m => m.id)); troupe.forEach((p, id) => { if (!ids.has(id) && p !== guest) { people.remove(p); troupe.delete(id); } });
+  members.forEach((m, i) => { if (!troupe.has(m.id)) troupe.set(m.id, makeIdol(m, i)); });
+}
+const dress = (p, on) => { p.mat.userData.u.uLook.value = on ? 1 : 0; };
 const paint = (p, hex) => p.mc.setStyle(hex, THREE.LinearSRGBColorSpace);
 
 /* 目の前のお客さん */
@@ -244,7 +259,7 @@ class Pen {
       cap.add(new THREE.Mesh(new THREE.LatheGeometry([[r, -4], [r, 4], [r - .8, 5.8], [r - 2.4, 6.6]].map(p => new THREE.Vector2(...p)), 48).rotateX(PI / 2), std(0x5a5766)), new THREE.Mesh(new THREE.CircleGeometry(r - 2.4, 40).translate(0, 0, 6.6), std(0xffffff, { map:face }))); b.add(ring, cap); pn.add(b); this.btn[k] = cap; }
     const hint = tex(312, 72, (c, W, H) => { c.fillStyle = 'rgba(255,255,255,.72)'; c.font = `800 34px ${FONT}`; c.textBaseline = 'middle'; c.fillText('◀戻る', 6, H / 2); c.textAlign = 'right'; c.fillText('進む▶', W - 6, H / 2); }); const hm = new THREE.Mesh(new THREE.PlaneGeometry(82, 18.9), flat(0xffffff, { map:hint, transparent:true })); hm.position.set(0, 124, 1.6); pn.add(hm);
     /* 色名が出る小さな画面 */
-    this.lcdT = tex(320, 148, () => {}); this.lcd = new THREE.Mesh(new THREE.PlaneGeometry(72, 33.3), flat(0xffffff, { map:this.lcdT })); const fr = new THREE.Mesh(new THREE.BoxGeometry(77, 38, 3), std(0x121117, { roughness:.2 })); fr.position.z = -1.6; this.lcdG = new THREE.Group(); this.lcdG.add(this.lcd, fr); this.body.add(this.lcdG);
+    
     if (hand) this.addHand();
   }
   addHand() {
@@ -279,7 +294,7 @@ class Pen {
     const k = r.width / 118, th = this.root.children[0].offsetHeight, hh = this.root.children[2].offsetHeight, key2 = th + '/' + hh; this.k = k;
     if (this.key !== key2) { this.key = key2; const geo = (m, f) => { m.geometry.dispose(); m.geometry = f; }, se = (rx, rz, e, h, rr) => { const pt = (u, v) => { const a = u * TAU, c = (q, p) => Math.sign(q) * Math.pow(Math.abs(q), p), b = v < .5 ? v * 2 : 2 - v * 2, inn = b < .25 ? 1 - Math.sqrt(1 - Math.pow(1 - b * 4, 2)) : 0, y = v < .5 ? (b < .25 ? b * 4 * rr : rr + (b - .25) / .75 * (h / 2 - rr)) : h - (b < .25 ? b * 4 * rr : rr + (b - .25) / .75 * (h / 2 - rr)); return [c(Math.sin(a), e) * (rx - inn * rr), -y, c(Math.cos(a), e) * (rz - inn * rr)]; }, p = [], ix = [], U = 72, V = 28; for (let j = 0; j <= V; j++) for (let i = 0; i <= U; i++) p.push(...pt(i / U, j / V)); for (let j = 0; j < V; j++) for (let i = 0; i < U; i++) { const a = j * (U + 1) + i; ix.push(a, a + U + 1, a + 1, a + 1, a + U + 1, a + U + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };
       geo(this.shell, se(45, 36, .72, hh, 10)); const R = 36, pts = [new THREE.Vector2(R - 1, -4), new THREE.Vector2(R, 0)]; for (let i = 0; i <= 14; i++) { const a = i / 14 * PI / 2; pts.push(new THREE.Vector2(R - 16 + 16 * Math.cos(a), th - 16 + 16 * Math.sin(a))); } pts.push(new THREE.Vector2(0, th)); geo(this.tube, new THREE.LatheGeometry(pts, 72)); this.haloM.uniforms.uH.value = th;
-      const base = hh - 0; this.tube.position.set(0, base + 24, 0); this.halo.position.copy(this.tube.position); this.collar.position.y = base; this.shell.position.y = base; const pt = this.root.querySelector('.pl-panel').offsetTop; this.panel.position.set(0, base - pt - 122, 36.5); this.lcdG.position.set(0, base - pt + 23, 37.5); this.lcdG.visible = pt > 40; if (this.hand) { this.handY = base - pt - 122 - 113; this.hand.position.set(0, this.handY, 0); this.hand.visible = pt > 40; } this.y0 = base + 24; }
+      const base = hh - 0; this.tube.position.set(0, base + 24, 0); this.halo.position.copy(this.tube.position); this.collar.position.y = base; this.shell.position.y = base; const pt = this.root.querySelector('.pl-panel').offsetTop; this.panel.position.set(0, base - pt - 122, 36.5); if (this.hand) { this.handY = base - pt - 122 - 113; this.hand.position.set(0, this.handY, 0); } this.y0 = base + 24; }
     this.g.scale.setScalar(k); this.g.position.set(r.left + r.width / 2 - innerWidth / 2, innerHeight / 2 - r.bottom, -36 * k);
   }
   /* 指先を p へ運ぶ、3つの節の向き。根元はほとんど曲げず、先の関節だけを軽く曲げる。足りない分は s 倍に伸び縮みさせる */
@@ -295,7 +310,6 @@ class Pen {
     this.g.updateMatrixWorld(true); this.body.localToWorld(v); t.q.worldToLocal(v); t.goal.copy(v); t.tip.lerp(t.goal, damp(dt, on ? 42 : 14));
     const so = this.solveThumb(t.tip), w = so.q.map((e, i) => e.multiply(t.rest[i])); t.bs[0].scale.setScalar(so.s); t.bs[0].quaternion.copy(w[0]); t.bs[1].quaternion.copy(w[0]).invert().multiply(w[1]); t.bs[2].quaternion.copy(w[1]).invert().multiply(w[2]);
   }
-  label(name, no, on) { const k = name + no + on; if (this.lk === k) return; this.lk = k; this.lcdT.redraw((x, w, h) => { x.fillStyle = '#0a0a10'; x.fillRect(0, 0, w, h); if (!name) return; x.fillStyle = on ? '#fff' : '#8f8b9c'; x.textAlign = 'center'; x.textBaseline = 'middle'; const ws = no ? [no, ...(name.length > 9 && name.includes(' ') ? name.split(' ') : [name])] : [name], n = ws.length; let y = n > 2 ? 25 : n > 1 ? 40 : h / 2; ws.forEach((t, i) => { const px = i === 0 && no ? (n > 2 ? 42 : 54) : n > 2 ? 46 : 52; let f = px; x.font = `800 ${f}px ${FONT}`; const m = x.measureText(t).width; if (m > w - 16) x.font = `800 ${f *= (w - 16) / m}px ${FONT}`; x.fillText(t, w / 2, y); y += n > 2 ? 49 : 66; }); }); }
   step(p, dt, live) {
     this.fit(); if (!this.show) return; const u = this.u, c = PAL[p.idx]; u.uC.value.set(c.r, c.g, c.b); u.uOn.value = p.on ? 1 : 0; const bl = p.root.classList.contains('blink') ? (this.bl = (this.bl || 0) + dt) : (this.bl = 0); u.uB.value = bl > 0 && bl < .13 ? .15 : 1; if (bl > .4) p.root.classList.remove('blink'); // メモリーした時の合図
     for (const k of ['A', 'B', 'C']) { this.press[k] = lerp(this.press[k], p.held[k] || (p.last && p.last.k === k && performance.now() - p.last.t < 90) ? 1 : 0, damp(dt, 45)); this.btn[k].position.z = -4 * this.press[k]; }
@@ -313,29 +327,44 @@ const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
 let W = 0, H = 0, view = null, mode3 = 'home';
 function size() { W = innerWidth; H = innerHeight; renderer.setSize(W, H); hc.aspect = W / H; hc.fov = 2 * Math.atan(H / 2 / HD) * 180 / PI; hc.position.z = HD; hc.near = HD - 900; hc.far = HD + 900; hc.updateProjectionMatrix(); view = null; }
 /* 見え方の設定。[カメラの高さ, 前後, 縦の画角, 横ずれpx, 縦ずれpx, 見おろす角度] */
+let shot = null; // 絵を撮る時だけ使う、カメラの決め打ち(tools/make-icons.mjs)
 function goal() {
+  if (shot) return shot;
   const ui = +getComputedStyle(document.documentElement).getPropertyValue('--ui') || 1;
   if (mode3 === 'game') { // 前の画面でアイドルがいた場所と大きさに合わせる。頭の上の文字の位置もこれでそろう
     const mh = Math.min(.6 * H, 540 * ui), fw = Math.min(W, 860 * ui), x = (W - fw) / 2 + fw * .06 + mh / 4, ppm = .87 * mh / 1.66, foot = H * .89 - mh * .06, hor = foot - (1.95 - TOP) * ppm; return [1.95, 0, 2 * Math.atan(H / 2 / ppm / -CZ) * 180 / PI, W / 2 - x, H / 2 - hor, 0]; }
   if (mode3 === 'finale') { const wide = 5.6, vh = Math.max(4.6, wide * H / W); return [3.5, 4.6, 2 * Math.atan(vh / 2 / 10.4) * 180 / PI, 0, H * .06, -.14]; }
-  const side = W > 1150 * ui; return [2.6, 1.2, side ? 34 : 46, side ? W * .5 - Math.max(150 * ui, (W / 2 - 240 * ui - 95 * ui) / 2) : 0, side ? -H * .12 : H * .1, 0];
+  const side = W > 1000 * ui; return [2.6, 1.2, side ? 34 : 46, side ? W * .5 - Math.max(150 * ui, (W / 2 - 240 * ui - 95 * ui) / 2) : 0, side ? -H * .12 : H * .1, 0];
 }
 function aim(dt) { const g = goal(); if (!view || dt < 0) view = g; else { const k = damp(dt, mode3 === 'finale' ? 2.6 : 6); view = view.map((v, i) => lerp(v, g[i], k)); } const [y, z, f, dx, dy, rx] = view; camera.position.set(0, y + .01 * Math.sin(T * 1.3), z); camera.rotation.set(rx, 0, 0); camera.fov = f; camera.aspect = W / H; camera.setViewOffset(W, H, dx, dy, W, H); }
 
 /* ================= 進行 ================= */
-let homeC = null; // ホームのアイドルのメンカラ。手元のペンライトと同じ色にする
+let homeM = []; // homeM=ホームのアイドルになるメンバー
+let homeI = 0, homeT = 0; const HOME_SEC = 4.5; // ホームは何秒かごとに次のメンバーへかわり、客席もその子の色になる。手元のペンライトとは関係しない
+function homeMember(now) { const m = homeM[homeI]; if (!m) return; gather([m, homeM[(homeI + 1) % homeM.length]]); /* 次の人も先に作っておく */ hide(guest); guest = troupe.get(m.id); guest.st = 'dance'; guest.object.position.y = TOP; guest.object.visible = innerWidth > 1000; dress(guest, false); paint(guest, m.code); crowd(m.code, now); ledText(m.name); }
+/* くるっと1回転して、後ろを向いた時に入れかわる */
+function stepHome(d) {
+  if (mode3 !== 'home' || !homeM.length) return; const a = homeT; homeT += d; const t0 = HOME_SEC - .35, t = clamp((homeT - t0) / .7, 0, 1);
+  if (a < HOME_SEC && homeT >= HOME_SEC) { homeI = (homeI + 1) % homeM.length; homeMember(false); }
+  guest.object.rotation.y = TAU * sm(0, 1, t); if (t >= 1) { homeT = .35; guest.object.rotation.y = 0; }
+}
 const ixOf = hex => Math.max(0, COLORS.findIndex(c => c.h === hex));
 function crowd(hex, now) { const i = ixOf(hex); fans.forEach(f => fanTo(f, i, now)); moodTo.set(hex); } // 客席みんなをその子の色へ
-function mix(cols) { const l = cols ? cols.map(ixOf) : PAL.map((_, i) => i); fans.forEach(f => fanTo(f, l[Math.floor(Math.random() * l.length)], !cols)); moodTo.set(0x6a4ad0); } // 開演前はばらばら、フィナーレは10人の色
+/* hard:客席はどの色も同じ人数になるように、ばらばらに配る。照明はいつも同じ色 */
+function scatter(now) { const l = fans.map((_, i) => i % PAL.length); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } fans.forEach((f, i) => fanTo(f, l[i], now)); moodTo.set(0xa58a5c); }
+function mix(cols) { const l = cols ? cols.map(ixOf) : PAL.map((_, i) => i); fans.forEach(f => fanTo(f, l[Math.floor(random() * l.length)], !cols)); moodTo.set(0x6a4ad0); } // 開演前はばらばら、フィナーレは10人の色
 let lightOn = 0, lightTo = 0;
 const api = {
-  prepare(members) { drop(cast); now = null; cast = members.map(makeIdol); if (guest) guest.object.visible = false; mode3 = 'game'; view = null; mix(); lightTo = 0; ledText('まもなく開演'); lift.position.y = TOP - 2.2; penG.lk = null; },
-  enter(i, hex) { if (now) { now.st = 'wait'; now.object.position.y = -3; } const p = now = cast[i]; if (!p) return; paint(p, hex); p.st = 'up'; p.s = 0; p.hap = p.fly = 0; p.object.visible = true; p.object.rotation.y = 0; p.object.scale.setScalar(1); crowd(hex); lightTo = 1; ledText(p.name || ''); },
+  prepare(members, isHard) { hard = !!isHard; now = null; hide(guest); gather(members); cast = members.map(m => troupe.get(m.id)); cast.forEach((p, i) => { hide(p, i); p.object.visible = true; p.k = i % 4; dress(p, hard); }); mode3 = 'game'; view = null; hard ? scatter(true) : mix(); lightTo = 0; ledText('まもなく開演'); lift.position.y = TOP - 2.2; penG.lk = null; },
+  enter(i, hex) { if (now) { now.st = 'wait'; now.object.position.y = -3; } const p = now = cast[i]; if (!p) return; paint(p, hex); p.st = 'up'; p.s = 0; p.hap = p.fly = 0; p.object.visible = true; p.object.rotation.y = 0; p.object.scale.setScalar(1); hard ? scatter() : crowd(hex); lightTo = 1; ledText(p.name || ''); },
   names(l) { l.forEach((n, i) => { if (cast[i]) cast[i].name = n; }); },
-  clear(hex) { if (!now) return; now.st = 'happy'; now.s = 0; uSea.uHype.to = 1; burst(46, [hex, WHITE, hex], false); },
+  clear(hex) { if (!now) return; now.st = 'happy'; now.s = 0; uSea.uHype.to = 1; burst(46, hard ? [GOLD, WHITE, GOLD] : [hex, WHITE, hex], false); },
   exit() { if (!now) return; now.st = 'down'; now.s = 0; lightTo = .12; uSea.uHype.to = 0; },
-  finale(cols) { now = null; mode3 = 'finale'; mix(cols); lightTo = 1; uSea.uHype.to = 1; ledText('ありがとう！'); lift.position.y = TOP - .03; cast.forEach((p, i) => { if (cols[i]) paint(p, cols[i]); const bk = i >= 5, q = i % 5 - 2; p.object.position.set(q * .88 + (bk ? .44 : 0) - .1, TOP, CZ + (bk ? -.75 : .75) - Math.abs(q) * .12 * (bk ? 0 : 1)); if (bk) p.object.position.x -= .12; p.object.rotation.y = 0; p.object.visible = true; p.st = 'line'; p.s = -i * .05; p.fly = 0; }); burst(CONF, cols.concat(WHITE), true); },
-  home() { mode3 = 'home'; view = null; drop(cast); cast = []; now = null; homeC = null; uSea.uHype.to = 0; lightTo = 1; ledText('メンカラチェンジ！'); lift.position.y = TOP - .03; if (guest) guest.object.visible = innerWidth > 1000; },
+  finale(cols) { now = null; mode3 = 'finale'; mix(cols); lightTo = 1; uSea.uHype.to = 1; ledText('ありがとう！'); lift.position.y = TOP - .03; cast.forEach((p, i) => { if (cols[i]) paint(p, cols[i]); const nf = Math.floor(cast.length / 2), bk = i >= nf, cnt = bk ? cast.length - nf : nf, gap = Math.min(.92, 5 / Math.max(1, cnt - (cast.length % 2 ? 1 : .5))), q = (bk ? i - nf : i) - (cnt - 1) / 2; p.object.position.set((q + (cast.length % 2 ? 0 : bk ? .25 : -.25)) * gap * (bk ? 1.22 : 1) /* 後ろの列は遠いぶん広げ、前の人の間から顔が見えるようにする */, TOP, CZ + (bk ? -1.35 : .75) - Math.abs(q) * .12 * (bk ? 0 : 1)); p.object.rotation.y = 0; p.object.visible = true; p.st = 'line'; p.s = -i * .05; p.fly = 0; }); burst(CONF, cols.concat(WHITE), true); },
+  /* first=絵から3Dへ入れかわる最初の1回。絵を撮った時と同じ瞬間・同じ明るさ・同じ客席から動き出す */
+  title() { dice = 7; random = sameDice; homeM = []; api.home(); guest.object.visible = false; mix(); lightTo = .3; T = 10; lightOn = lightTo; mood.copy(moodTo); random = Math.random; },
+  set shot(v) { shot = v; view = null; },
+  home(members, soft) { cast.forEach(p => hide(p)); cast = []; now = null; if (members) homeM = members; mode3 = 'home'; view = null; homeT = 0; uSea.uHype.to = 0; lightTo = 1; ledText('メンカラチェンジ！'); lift.position.y = TOP - .03; homeMember(!soft); },
   /* 公演で初めて映る物も、読み込み中に一度描いておく。STARTの直後に止まらないように */
   warm() {
     const seen = [], all = s => s.traverse(o => { seen.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); all(scene); all(hs); mode3 = 'game'; view = null; size(); aim(0);
@@ -360,7 +389,7 @@ function step(dt, paused, st) {
   const d = paused ? 0 : dt;
   /* 音楽の時計。曲が鳴っている間は曲の拍(4拍ひとまわり)に合わせる。曲は動きに合う所から鳴り始めるので、残る小さなずれだけを、気づかない速さ(12%まで)で詰める */
   { const r = st.bpm / 60 / BEAT, b = st.beat; let e = 0; if (b !== null) { e = ((b - (T + d * r) * BEAT) % 4 + 6) % 4 - 2; e = e < -1.6 ? e + 4 : e; } T += d * r + clamp(e / BEAT * damp(d, 5), -.12 * d * r, .12 * d * r); } uSea.uT.value = T; stepFans(); uSea.uHype.value = lerp(uSea.uHype.value, uSea.uHype.to || 0, damp(d, 6));
-  cast.forEach(p => stepIdol(p, d)); if (guest) guest.object.position.y = TOP;
+  cast.forEach(p => stepIdol(p, d)); stepHome(d);
   mood.lerp(moodTo, damp(d, 7)); for (const [m, k] of tint) m.color.copy(mood).multiplyScalar(k).lerp(new THREE.Color(1, 1, 1), .06); lightOn = lerp(lightOn, lightTo, damp(d, lightTo > lightOn ? 26 : 9));
   spot.intensity = PI * .74 * lightOn; fill.intensity = PI * .3 * lightOn; cone.material.uniforms.uA.value = .1 * lightOn; if (mode3 === 'finale') { spot.angle = lerp(spot.angle, .42, damp(d, 5)); fill.angle = .42; } else { spot.angle = .2; fill.angle = .24; }
   beams.forEach(({ h, u, i }) => { const a = T * BEAT * PI / 4; h.rotation.set(-.35 + .4 * Math.sin(a + i * .7) + (mode3 === 'finale' ? .2 : 0), 0, .55 * Math.sin(a * .8 + i * 1.3)); u.uC.value.copy(mood).lerp(new THREE.Color(1, 1, 1), .12); u.uA.value = .2 + .12 * Math.pow(Math.abs(Math.cos(T * BEAT * PI / 2 + i)), 6) + .15 * uSea.uHype.value; });
@@ -370,13 +399,12 @@ function step(dt, paused, st) {
 let queue = 0;
 function frame(dt, st) { // st = { paused, screen, pl, easy, live, name, no }
   if (W !== innerWidth || H !== innerHeight) size();
-  if (mode3 === 'home' && (st.pl.on || !homeC)) { const h = COLORS[st.pl.idx].h; if (h !== homeC) { paint(guest, h); crowd(h, !homeC); homeC = h; } }
   step(dt, st.paused, st); aim(st.paused ? 0 : dt); queue = people.update(st.paused ? 0 : dt, camera);
-  penG.g.visible = penH.g.visible = false; const pen = st.screen === 'game' ? penG : st.screen === 'home' ? penH : null; if (pen) { const p = st.pl; pen.label(pen === penG ? st.easy ? p.on ? COLORS[p.idx].n : '消灯中' : '' : '', p.on && st.easy ? String(p.idx + 1) : '', p.on); pen.step(p, dt, st.live); }
-  veil.material.uniforms.uA.value = st.screen === 'game' ? 0 : st.screen === 'home' ? .42 : .62;
+  penG.g.visible = penH.g.visible = false; const pen = st.screen === 'game' ? penG : st.screen === 'home' ? penH : null; if (pen) { const p = st.pl; pen.step(p, dt, st.live); }
+  veil.material.uniforms.uA.value = st.screen === 'game' ? 0 : st.screen === 'home' ? .42 : st.screen === 'title' ? .42 : .62;
   renderer.clear(); renderer.render(scene, camera); if (st.screen !== 'game') renderer.render(vs, camera); if (pen && pen.show) { renderer.clearDepth(); renderer.render(hs, hc); } return queue;
 }
 /* ホームで踊っている1人 */
-guest = makeIdol({ style:'twin', hair:'#3b2619' }, 0); guest.object.position.y = TOP; guest.st = 'dance'; paint(guest, COLORS[Math.floor(Math.random() * COLORS.length)].h); guest.s = 0;
-size(); api.home(); return api;
+guest = makeIdol({ style:'twin', hair:'#3b2619' }, 0); guest.object.position.y = TOP; guest.st = 'dance'; paint(guest, COLORS[Math.floor(random() * COLORS.length)].h); guest.s = 0;
+size(); api.title(); return api;
 };
